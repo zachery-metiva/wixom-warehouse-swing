@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { EventRow } from "@/components/site/EventRow";
+import { Location } from "@/components/site/Location";
 import { MoveCard } from "@/components/site/MoveCard";
 import { NewsletterForm } from "@/components/site/NewsletterForm";
 import { ButtonLink, Heading, MonoLink } from "@/components/ui";
@@ -74,6 +75,11 @@ export default async function Home() {
             <EventRow key={ev.date} ev={ev} today={today} />
           ))}
         </div>
+      </section>
+
+      {/* find us */}
+      <section className="wrap pb-16" id="location">
+        <Location settings={settings} />
       </section>
 
       {/* move vault preview */}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { socialLinks } from "@/components/site/Footer";
+import { Location } from "@/components/site/Location";
 import { NewsletterForm } from "@/components/site/NewsletterForm";
 import { PageHeader } from "@/components/ui";
 import { getSettings } from "@/lib/data";
@@ -27,49 +28,27 @@ export default async function ContactPage() {
         SAY
       </PageHeader>
 
-      <div className="mt-9 flex flex-wrap items-stretch gap-7">
-        <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-          <a href={`mailto:${s.email}`} className="block border border-line bg-card p-[26px] hover:border-blue">
-            <div className="font-mono text-[11px] tracking-[2px] text-muted">EMAIL</div>
-            <div className="mt-2 text-[clamp(18px,2.4vw,24px)] font-bold break-all text-blue">{s.email}</div>
-          </a>
-          {social.map((l) => (
-            <a
-              key={l.label}
-              href={l.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between border border-line px-[26px] py-5 hover:border-blue"
-            >
-              <span className="text-base font-bold text-white">{l.label}</span>
-              <span className="font-mono text-xs text-blue">{HANDLE[l.label]}</span>
-            </a>
-          ))}
-        </div>
-
-        <div className="flex min-w-0 flex-[1_1_420px] flex-col border border-line bg-card">
+      <div className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
+        <a href={`mailto:${s.email}`} className="block border border-line bg-card p-[26px] hover:border-blue">
+          <div className="font-mono text-[11px] tracking-[2px] text-muted">EMAIL</div>
+          <div className="mt-2 text-[clamp(18px,2.4vw,22px)] font-bold break-all text-blue">{s.email}</div>
+        </a>
+        {social.map((l) => (
           <a
-            href={s.mapUrl}
+            key={l.label}
+            href={l.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex min-h-[240px] flex-1 flex-col items-center justify-center gap-2.5"
-            style={{
-              backgroundImage:
-                "repeating-linear-gradient(0deg,#1a1c21 0,#1a1c21 1px,transparent 1px,transparent 40px),repeating-linear-gradient(90deg,#1a1c21 0,#1a1c21 1px,transparent 1px,transparent 40px)",
-            }}
+            className="flex flex-col justify-between gap-3 border border-line p-[26px] hover:border-blue"
           >
-            <span
-              aria-hidden
-              className="h-4 w-4 rounded-full bg-blue"
-              style={{ boxShadow: "0 0 0 6px rgba(46,182,245,.2), 0 0 0 14px rgba(46,182,245,.08)" }}
-            />
-            <span className="font-mono text-[11px] tracking-[1px] text-muted group-hover:text-blue">OPEN IN GOOGLE MAPS ↗</span>
+            <span className="text-base font-bold text-white">{l.label}</span>
+            <span className="font-mono text-xs text-blue">{HANDLE[l.label]}</span>
           </a>
-          <div className="border-t border-line p-6">
-            <div className="text-[17px] font-bold text-white">{s.locationName}, Wixom, Michigan</div>
-            <div className="mt-1.5 text-[13.5px] leading-[1.6] text-body">{s.locationNote}</div>
-          </div>
-        </div>
+        ))}
+      </div>
+
+      <div className="mt-7">
+        <Location settings={s} compact />
       </div>
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-5 border border-line bg-card p-7">

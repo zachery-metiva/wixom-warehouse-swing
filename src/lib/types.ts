@@ -49,6 +49,7 @@ export type SiteSettings = {
   locationName: string;
   locationNote: string;
   mapUrl: string;
+  address: { street: string; suite: string; city: string; state: string; zip: string };
   monthlyPass: { price: number; label: string; enabled: boolean };
   schedule: ScheduleItem[];
   links: { meetup: string; instagram: string; facebook: string; discord: string; waiver: string };

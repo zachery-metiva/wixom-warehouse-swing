@@ -14,8 +14,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   firstTimerStrip: true,
   email: "hello@warehouseswing.com",
   locationName: "The Warehouse",
-  locationNote: "Full street address is on the Meetup event page. Free parking on site; the door with the blue light is the right one.",
-  mapUrl: "https://www.google.com/maps/search/?api=1&query=Warehouse+Swing+Wixom+MI",
+  locationNote: "Free parking on site; the door with the blue light is the right one.",
+  mapUrl: "",
+  address: { street: "28243 Beck Rd", suite: "Studio B2", city: "Wixom", state: "MI", zip: "48393" },
   monthlyPass: { price: 32, label: "/ 4 TUESDAYS", enabled: true },
   schedule: [
     { time: "7:00–7:30", label: "Advanced Lesson", blurb: "Level up your patterns and styling." },
@@ -42,6 +43,7 @@ export async function getSettings(): Promise<SiteSettings> {
     ...stored,
     monthlyPass: { ...DEFAULT_SETTINGS.monthlyPass, ...(stored.monthlyPass ?? {}) },
     links: { ...DEFAULT_SETTINGS.links, ...(stored.links ?? {}) },
+    address: { ...DEFAULT_SETTINGS.address, ...(stored.address ?? {}) },
     schedule: stored.schedule?.length ? stored.schedule : DEFAULT_SETTINGS.schedule,
   };
 }
@@ -213,4 +215,21 @@ export async function getCalendar(): Promise<{ today: string; events: SiteEvent[
 export async function getUpcoming(n = 3): Promise<{ today: string; events: SiteEvent[] }> {
   const { today, events } = await getCalendar();
   return { today, events: events.filter((e) => e.date >= today).slice(0, n) };
+}
+
+/** One-line and multi-line forms of the venue address plus map links. */
+export function venue(s: SiteSettings) {
+  const a = s.address;
+  const line1 = [a.street, a.suite].filter(Boolean).join(", ");
+  const line2 = `${a.city}, ${a.state} ${a.zip}`.trim();
+  const full = [line1, line2].filter(Boolean).join(", ");
+  const q = encodeURIComponent(full || `${s.locationName} ${a.city} ${a.state}`);
+  return {
+    line1,
+    line2,
+    full,
+    google: s.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${q}`,
+    apple: `https://maps.apple.com/?daddr=${q}`,
+    embed: `https://www.google.com/maps?q=${q}&z=15&output=embed`,
+  };
 }

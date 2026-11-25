@@ -307,6 +307,13 @@ export async function saveSettings(_prev: FormState, form: FormData): Promise<Fo
     locationName: str(form, "locationName", 80),
     locationNote: str(form, "locationNote", 400),
     mapUrl: url(form, "mapUrl") ?? "",
+    address: {
+      street: str(form, "street", 120),
+      suite: str(form, "suite", 60),
+      city: str(form, "city", 60) || "Wixom",
+      state: str(form, "state", 20) || "MI",
+      zip: str(form, "zip", 10),
+    },
     monthlyPass: { enabled: bool(form, "passEnabled"), price: num(form, "passPrice", 32), label: str(form, "passLabel", 40) || "/ 4 TUESDAYS" },
     schedule,
     links: {

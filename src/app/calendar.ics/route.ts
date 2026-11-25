@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getCalendar } from "@/lib/data";
+import { getCalendar, getSettings, venue } from "@/lib/data";
 import { addDays } from "@/lib/dates";
 import { buildIcs, utcStamp } from "@/lib/ics";
 
@@ -8,11 +8,11 @@ import { buildIcs, utcStamp } from "@/lib/ics";
  *  new nights and topic changes show up on their own. */
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
-  const { today, events } = await getCalendar();
+  const [{ today, events }, settings] = await Promise.all([getCalendar(), getSettings()]);
   const from = addDays(today, -31);
   const ics = buildIcs(
     events.filter((e) => e.date >= from),
-    { siteUrl: origin, name: "Warehouse Swing", nowUtc: utcStamp(new Date()) },
+    { siteUrl: origin, name: "Warehouse Swing", nowUtc: utcStamp(new Date()), location: `${settings.locationName}, ${venue(settings).full}` },
   );
   return new Response(ics, {
     headers: {

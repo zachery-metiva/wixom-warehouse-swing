@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { SubscribeCalendar } from "@/components/site/AddToCalendar";
 import { CalendarView } from "@/components/site/CalendarView";
-import { MonoLink, PageHeader } from "@/components/ui";
-import { getCalendar, getPricing, getSettings } from "@/lib/data";
+import { PageHeader } from "@/components/ui";
+import { getCalendar, getPricing, getSettings, venue } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Calendar",
@@ -41,11 +41,21 @@ export default async function CalendarPage() {
           </div>
           <div className="border border-line p-6">
             <div className="font-mono text-[11px] tracking-[2px] text-muted">LOCATION</div>
-            <div className="mt-2 text-base font-bold text-white">{settings.locationName}, Wixom, MI</div>
-            <div className="mt-1 text-[13px] text-body">{settings.locationNote}</div>
-            <MonoLink href="/contact" className="mt-3 inline-block text-xs">
-              DIRECTIONS + CONTACT →
-            </MonoLink>
+            <div className="mt-2 text-base font-bold text-white">{settings.locationName}</div>
+            <address className="mt-1 text-[13.5px] leading-[1.55] text-strong not-italic">
+              {venue(settings).line1}
+              <br />
+              {venue(settings).line2}
+            </address>
+            {settings.locationNote ? <div className="mt-2 text-[13px] text-body">{settings.locationNote}</div> : null}
+            <a
+              href={venue(settings).google}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-block font-mono text-xs tracking-[1px] text-blue hover:text-blue-hover"
+            >
+              GET DIRECTIONS ↗
+            </a>
           </div>
           <SubscribeCalendar />
         </aside>

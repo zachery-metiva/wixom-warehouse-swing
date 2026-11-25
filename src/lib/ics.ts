@@ -4,7 +4,7 @@ import type { SiteEvent } from "./types";
  *  Times are local to Wixom (America/Detroit) and carry a TZID so every
  *  calendar app shows them at the right hour. */
 
-export const VENUE = "The Warehouse, Wixom, MI";
+export const VENUE = "The Warehouse, 28243 Beck Rd, Studio B2, Wixom, MI 48393";
 const TZID = "America/Detroit";
 
 // US Eastern rules (second Sunday in March / first Sunday in November).
@@ -67,7 +67,7 @@ function fold(line: string) {
   return out.join("\r\n");
 }
 
-export function buildIcs(events: SiteEvent[], opts: { siteUrl: string; name?: string; nowUtc: string }) {
+export function buildIcs(events: SiteEvent[], opts: { siteUrl: string; name?: string; nowUtc: string; location?: string }) {
   const host = new URL(opts.siteUrl).host;
   const lines = [
     "BEGIN:VCALENDAR",
@@ -91,7 +91,7 @@ export function buildIcs(events: SiteEvent[], opts: { siteUrl: string; name?: st
       `DTEND;TZID=${TZID}:${stamp(e.date, e.end)}`,
       `SUMMARY:${escapeText(eventTitle(e))}`,
       `DESCRIPTION:${escapeText(eventDetails(e, opts.siteUrl))}`,
-      `LOCATION:${escapeText(VENUE)}`,
+      `LOCATION:${escapeText(opts.location || VENUE)}`,
       `URL:${opts.siteUrl}/calendar`,
       "END:VEVENT",
     );
@@ -100,14 +100,14 @@ export function buildIcs(events: SiteEvent[], opts: { siteUrl: string; name?: st
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
-export function googleCalendarUrl(e: SiteEvent, siteUrl: string) {
+export function googleCalendarUrl(e: SiteEvent, siteUrl: string, location = VENUE) {
   const p = new URLSearchParams({
     action: "TEMPLATE",
     text: eventTitle(e),
     dates: `${stamp(e.date, e.start)}/${stamp(e.date, e.end)}`,
     ctz: TZID,
     details: eventDetails(e, siteUrl),
-    location: VENUE,
+    location,
   });
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }

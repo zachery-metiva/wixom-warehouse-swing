@@ -19,6 +19,7 @@ export default async function SettingsAdmin() {
     ...stored,
     links: { ...DEFAULT_SETTINGS.links, ...(stored.links ?? {}) },
     monthlyPass: { ...DEFAULT_SETTINGS.monthlyPass, ...(stored.monthlyPass ?? {}) },
+    address: { ...DEFAULT_SETTINGS.address, ...(stored.address ?? {}) },
   };
   const tiers = (pricing.data ?? []) as { name: string; price: number }[];
 
@@ -42,8 +43,17 @@ export default async function SettingsAdmin() {
           <Panel>
             <div className="mb-4 font-mono text-[10px] tracking-[2px] text-blue">LOCATION</div>
             <Field label="Venue name" name="locationName" defaultValue={s.locationName} />
-            <Area label="Location note" name="locationNote" defaultValue={s.locationNote} rows={2} />
-            <Field label="Map link" name="mapUrl" type="url" defaultValue={s.mapUrl} />
+            <div className="grid grid-cols-2 gap-x-4">
+              <Field label="Street" name="street" defaultValue={s.address.street} />
+              <Field label="Suite / unit" name="suite" defaultValue={s.address.suite} />
+            </div>
+            <div className="grid grid-cols-[2fr_1fr_1fr] gap-x-4">
+              <Field label="City" name="city" defaultValue={s.address.city} />
+              <Field label="State" name="state" defaultValue={s.address.state} />
+              <Field label="ZIP" name="zip" defaultValue={s.address.zip} />
+            </div>
+            <Area label="Arrival tips (parking, which door)" name="locationNote" defaultValue={s.locationNote} rows={2} />
+            <Field label="Custom directions link (optional)" name="mapUrl" type="url" defaultValue={s.mapUrl} hint="Leave blank to use Google Maps directions to the address above." />
           </Panel>
           <Panel>
             <div className="mb-4 font-mono text-[10px] tracking-[2px] text-blue">LINKS (BLANK = HIDDEN)</div>
