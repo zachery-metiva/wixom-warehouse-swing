@@ -4,6 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
 import { SITE_TAG } from "@/lib/data";
+import { todayIso } from "@/lib/dates";
 import { toGalleryWebp } from "@/lib/webp";
 import { serverClient } from "@/lib/supabase/server";
 import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
@@ -61,6 +62,7 @@ export async function addClosure(_prev: FormState, form: FormData): Promise<Form
   const sb = await requireEditor();
   const date = str(form, "date", 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick a date." };
+  if (date < todayIso()) return { ok: false, message: "That date has already passed." };
   const { error } = await sb.from("site_closures").upsert({ date, reason: str(form, "reason", 200) });
   return error ? fail(error) : done("Night removed from the public calendar.");
 }
@@ -80,10 +82,15 @@ function to12h(t: string, fallback: string) {
   return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
-function addWeeks(iso: string, n: number) {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 7 * n);
-  return d.toISOString().slice(0, 10);
+function weekdayDates(start: string, days: number[], until: string) {
+  const out: string[] = [];
+  const d = new Date(`${start}T12:00:00Z`);
+  const end = new Date(`${until}T12:00:00Z`);
+  while (d <= end && out.length < 100) {
+    if (days.includes(d.getUTCDay())) out.push(d.toISOString().slice(0, 10));
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out.length ? out : [start];
 }
 
 export async function savePlannedEvent(_prev: FormState, form: FormData): Promise<FormState> {
@@ -108,14 +115,23 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
     description: str(form, "description", 2000),
     meetup_url: url(form, "meetup_url"),
     hidden: bool(form, "hidden"),
+    enforce_capacity: bool(form, "enforce_capacity"),
   };
 
   if (id) {
-    const { error } = await sb.from("site_planned_events").update({ ...row, date }).eq("id", id);
-    if (error) return fail(error, "Could not save (nights already sent to the door app can't be edited here).");
+    const clash = await sb.from("site_planned_events").select("id").eq("date", date).neq("id", id).limit(1);
+    if (clash.data?.length) return { ok: false, message: "Another planned night is already on that date." };
+    const { data: updated, error } = await sb.from("site_planned_events").update({ ...row, date }).eq("id", id).select("id");
+    if (error) return fail(error);
+    if (!updated?.length) return { ok: false, message: "This night was already sent to the door app, so edit it there instead." };
   } else {
-    const weeks = Math.min(26, Math.max(1, Math.round(num(form, "repeat", 1))));
-    const dates = Array.from({ length: weeks }, (_, i) => addWeeks(date, i));
+    // Recurring: every chosen weekday from the first date through "until" (100 max), like the door app.
+    const days = form
+      .getAll("days")
+      .map(Number)
+      .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    const until = str(form, "until", 10);
+    const dates = days.length && /^\d{4}-\d{2}-\d{2}$/.test(until) ? weekdayDates(date, days, until) : [date];
     // Skip dates that already have a night, planned here or in the door app.
     const [planned, door] = await Promise.all([
       sb.from("site_planned_events").select("date").in("date", dates),
@@ -146,6 +162,7 @@ export async function deletePlannedEvent(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_planned_events").delete().eq("id", str(form, "id"));
   updateTag(SITE_TAG);
+  redirect(`/admin/events?msg=${encodeURIComponent("Night deleted.")}`);
 }
 
 /* ---------- moves ---------- */

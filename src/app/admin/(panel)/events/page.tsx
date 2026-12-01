@@ -1,5 +1,6 @@
-import { addClosure, deletePlannedEvent, removeClosure, saveEventNotes } from "@/app/admin/actions";
-import { PlannerForm, type Planned, type Template } from "@/components/admin/PlannerForm";
+import Link from "next/link";
+import { addClosure, removeClosure, saveEventNotes } from "@/app/admin/actions";
+import type { Planned } from "@/components/admin/EventEditor";
 import { ActionForm, ConfirmButton } from "@/components/admin/forms";
 import { AdminTitle, Area, Check, Field, Panel, Select } from "@/components/admin/fields";
 import { requireEditor } from "@/lib/admin";
@@ -23,23 +24,18 @@ type AdminEvent = {
   hidden: boolean;
 };
 
-export default async function EventsPage() {
+export default async function EventsPage({ searchParams }: PageProps<"/admin/events">) {
+  const { msg } = await searchParams;
   const sb = await requireEditor();
   const today = todayIso();
-  const [ev, cl, pl, tp, tr] = await Promise.all([
+  const [ev, cl, pl] = await Promise.all([
     sb.rpc("site_admin_events", { p_from: addDays(today, -28), p_to: addDays(today, 180) }),
     sb.from("site_closures").select("*").gte("date", today).order("date"),
     sb.from("site_planned_events").select("*").is("door_event_id", null).gte("date", today).order("date"),
-    sb.rpc("site_event_templates"),
-    sb.from("site_instructors").select("name").eq("active", true).order("sort"),
   ]);
   // The planner needs the site_planned_events migration; until it is applied, say so instead of failing.
   const plannerReady = !pl.error;
   const planned = (pl.data ?? []) as Planned[];
-  const templates = ((tp.data ?? []) as Template[]).filter((t) => t && t.id && t.name);
-  const teachers = (tr.data ?? []).map((t) => t.name as string);
-  let nextTue = addDays(today, 1);
-  while (new Date(`${nextTue}T12:00:00Z`).getUTCDay() !== 2) nextTue = addDays(nextTue, 1);
   const events = ((ev.data ?? []) as AdminEvent[]).sort((a, b) => a.date.localeCompare(b.date));
   const upcoming = events.filter((e) => e.date >= today);
   const recent = events.filter((e) => e.date < today).reverse();
@@ -47,7 +43,23 @@ export default async function EventsPage() {
 
   return (
     <>
-      <AdminTitle kicker="PLAN NIGHTS HERE · DOOR APP GETS THEM 7 DAYS OUT">EVENTS</AdminTitle>
+      <AdminTitle
+        kicker="PLAN NIGHTS HERE · DOOR APP GETS THEM 7 DAYS OUT"
+        actions={
+          plannerReady ? (
+            <Link href="/admin/events/new" className="bg-blue px-5 py-3 text-[13px] font-bold text-ink hover:bg-blue-hover">
+              + CREATE AN EVENT NIGHT
+            </Link>
+          ) : null
+        }
+      >
+        EVENTS
+      </AdminTitle>
+      {typeof msg === "string" && msg ? (
+        <div role="status" className="mb-5 border border-good/50 bg-good/10 px-4 py-3 text-sm text-good">
+          {msg}
+        </div>
+      ) : null}
       <p className="mb-6 max-w-[760px] text-sm leading-[1.6] text-body">
         Plan nights on the website as far ahead as you like; they show on the public calendar right away. Each one is sent to the door app automatically
         when it is 7 days out (checked every hour), and from then on the door app owns its times, price and check-ins. Regular Tuesdays still appear on
@@ -56,16 +68,9 @@ export default async function EventsPage() {
 
       {ev.error ? <p className="mb-4 font-mono text-xs text-[#ff8a63]">Could not load events: {ev.error.message}</p> : null}
 
-      <Panel className="mb-6 border-blue/40">
-        <div className="mb-4 font-mono text-[10px] tracking-[2px] text-blue">PLAN A NIGHT</div>
-        {plannerReady ? (
-          <PlannerForm templates={templates} defaultDate={nextTue} teachers={teachers} />
-        ) : (
-          <p className="text-sm text-body">
-            The planner is waiting on a database update (the site_planned_events table). Once it&apos;s approved in Supabase, this form appears here.
-          </p>
-        )}
-      </Panel>
+      {!plannerReady ? (
+        <p className="mb-6 text-sm text-body">The planner is waiting on a database update (the site_planned_events table).</p>
+      ) : null}
 
       {planned.length ? (
         <>
@@ -74,25 +79,20 @@ export default async function EventsPage() {
           </h2>
           <div className="mb-10 flex flex-col gap-3.5">
             {planned.map((p) => (
-              <details key={p.id} className="border border-line bg-ink">
-                <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-3 px-5 py-4 hover:bg-card">
-                  <span>
-                    <span className="font-display text-2xl text-white">{longLabel(p.date).toUpperCase()}</span>
-                    <span className="ml-3 text-sm text-body">{p.topic ? `${p.name}: ${p.topic}` : p.name}</span>
-                  </span>
-                  <span className="font-mono text-[10px] tracking-[1px] text-muted">
-                    {p.hidden ? <span className="text-warn">HIDDEN · </span> : null}
-                    GOES TO DOOR APP {longLabel(addDays(p.date, -7)).toUpperCase()} · EDIT ▾
-                  </span>
-                </summary>
-                <div className="border-t border-line p-5">
-                  <PlannerForm templates={templates} planned={p} defaultDate={p.date} teachers={teachers} />
-                  <form action={deletePlannedEvent} className="mt-3 flex justify-end">
-                    <input type="hidden" name="id" value={p.id} />
-                    <ConfirmButton label="DELETE NIGHT" confirm={`Delete the ${p.date} night?`} />
-                  </form>
-                </div>
-              </details>
+              <Link
+                key={p.id}
+                href={`/admin/events/plan/${p.id}`}
+                className="flex flex-wrap items-baseline justify-between gap-3 border border-line bg-ink px-5 py-4 hover:border-blue hover:bg-card"
+              >
+                <span>
+                  <span className="font-display text-2xl text-white">{longLabel(p.date).toUpperCase()}</span>
+                  <span className="ml-3 text-sm text-body">{p.topic ? `${p.name}: ${p.topic}` : p.name}</span>
+                </span>
+                <span className="font-mono text-[10px] tracking-[1px] text-muted">
+                  {p.hidden ? <span className="text-warn">HIDDEN · </span> : null}
+                  GOES TO DOOR APP {longLabel(addDays(p.date, -7)).toUpperCase()} · EDIT →
+                </span>
+              </Link>
             ))}
           </div>
         </>
