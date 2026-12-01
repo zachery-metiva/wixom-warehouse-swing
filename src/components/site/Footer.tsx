@@ -51,6 +51,17 @@ export function Footer({ settings, year }: { settings: SiteSettings; year: strin
             ))}
           </div>
         </div>
+        <div>
+          <div className="mb-3.5 font-mono text-[11px] tracking-[2px] text-muted">POLICIES</div>
+          <div className="flex flex-col gap-[9px]">
+            <Link href="/code-of-conduct" className="text-sm text-body hover:text-blue">
+              Code of Conduct
+            </Link>
+            <Link href="/waiver" className="text-sm text-body hover:text-blue">
+              Waiver
+            </Link>
+          </div>
+        </div>
         {social.length ? (
           <div>
             <div className="mb-3.5 font-mono text-[11px] tracking-[2px] text-muted">FOLLOW</div>

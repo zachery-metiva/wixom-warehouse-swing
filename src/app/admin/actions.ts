@@ -328,6 +328,17 @@ export async function saveSettings(_prev: FormState, form: FormData): Promise<Fo
   return error ? fail(error) : done();
 }
 
+/* ---------- waiver (shared with the door app) ---------- */
+
+export async function publishWaiver(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const bodies = Object.fromEntries(["risk", "release", "media", "conduct", "ack"].map((k) => [k, str(form, k, 6000)]));
+  const { data, error } = await sb.rpc("site_publish_waiver", { p_bodies: bodies });
+  if (error) return fail(error, "Could not publish.");
+  updateTag("waiver");
+  return { ok: true, message: `Published version ${data}. The door app and the website now use it for new signatures.` };
+}
+
 /* ---------- subscribers ---------- */
 
 export async function setSubscriberStatus(form: FormData) {

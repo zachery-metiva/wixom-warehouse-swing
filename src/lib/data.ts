@@ -233,3 +233,20 @@ export function venue(s: SiteSettings) {
     embed: `https://www.google.com/maps?q=${q}&z=15&output=embed`,
   };
 }
+
+export type Waiver = { version: number | null; publishedAt: string | null; bodies: Record<string, string>; guardian: boolean };
+
+/** The waiver everyone signs at the door, read live from the door app's settings.
+ *  Short cache so edits made in the door app show up within a few minutes. */
+export async function getWaiver(): Promise<Waiver | null> {
+  "use cache";
+  cacheTag(SITE_TAG, "waiver");
+  cacheLife("minutes");
+  if (!supabaseConfigured) return null;
+  const { data, error } = await publicClient().rpc("site_public_waiver");
+  if (error) {
+    warn("waiver", error);
+    return null;
+  }
+  return (data as Waiver) ?? null;
+}
