@@ -20,9 +20,10 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
-  const isLogin = request.nextUrl.pathname === "/admin/login";
+  // Pages a signed-out staff member must reach: sign in and the password-reset flow.
+  const isPublic = ["/admin/login", "/admin/forgot", "/admin/auth/callback"].includes(request.nextUrl.pathname);
 
-  if (!signedIn && !isLogin) {
+  if (!signedIn && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";

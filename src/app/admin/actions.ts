@@ -37,6 +37,30 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   redirect("/admin");
 }
 
+/** Final step of a password reset: the email link already signed this browser in. */
+export async function setNewPassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const password = String(form.get("password") ?? "");
+  if (password.length < 10) return { ok: false, message: "Use at least 10 characters." };
+  if (password !== String(form.get("confirm") ?? "")) return { ok: false, message: "The two passwords don't match." };
+  const sb = await serverClient();
+  const { data } = await sb.auth.getUser();
+  if (!data.user) return { ok: false, message: "This reset link has expired. Request a new one from the sign-in page." };
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) {
+    if (/same|different/i.test(error.message)) return { ok: false, message: "Choose a password you haven't used before." };
+    if (/weak|pwned|leaked/i.test(error.message)) return { ok: false, message: "That password is too easy to guess. Try a longer one." };
+    return { ok: false, message: error.message };
+  }
+  // Editors go straight to admin; door-only staff are signed out with a note.
+  await sb.rpc("get_my_staff_profile");
+  const { data: ok } = await sb.rpc("site_is_editor");
+  if (!ok) {
+    await sb.auth.signOut();
+    redirect("/admin/login?reset=done");
+  }
+  redirect("/admin");
+}
+
 export async function signOut() {
   const sb = await serverClient();
   await sb.auth.signOut();

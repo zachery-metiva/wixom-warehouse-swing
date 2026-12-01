@@ -6,6 +6,13 @@ export const metadata = { title: "Sign in" };
 
 async function Notice({ searchParams }: { searchParams: PageProps<"/admin/login">["searchParams"] }) {
   const sp = await searchParams;
+  if (sp.reset === "done") {
+    return (
+      <p className="mb-4 border border-good/50 bg-good/10 px-3 py-2 font-mono text-[11px] leading-[1.6] text-good">
+        Password updated. This account can use the door app, but it isn&apos;t set up to edit the website.
+      </p>
+    );
+  }
   if (sp.error !== "forbidden") return null;
   return (
     <p className="mb-4 border border-advanced/50 px-3 py-2 font-mono text-[11px] text-[#ff8a63]">
