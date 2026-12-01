@@ -28,7 +28,7 @@ export function Footer({ settings, year }: { settings: SiteSettings; year: strin
         <div className="min-w-0 flex-[1_1_300px]">
           <Wordmark size={24} />
           <p className="mt-3 max-w-[320px] text-[13.5px] leading-[1.65] text-muted">
-            Modern swing in Wixom, Michigan. Every Tuesday, 7–10 PM. No partner needed.
+            Modern swing in Wixom, Michigan. Every Tuesday, 7 to 10 PM. No partner needed.
           </p>
         </div>
         <div>

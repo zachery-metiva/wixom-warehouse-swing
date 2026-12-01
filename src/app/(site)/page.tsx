@@ -50,11 +50,11 @@ export default async function Home() {
         <div className="mx-auto grid max-w-[1280px] grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
           <div className="flex flex-col justify-center border-r border-line px-7 py-6">
             <div className="font-display text-[38px] leading-none text-blue">TUESDAYS</div>
-            <div className="mt-1 font-mono text-xs text-muted">7:00 PM – 10:00 PM</div>
+            <div className="mt-1 font-mono text-xs text-muted">7:00 PM TO 10:00 PM</div>
           </div>
           {settings.schedule.map((s, i) => (
             <div key={s.label} className={`px-7 py-6 ${i < settings.schedule.length - 1 ? "border-r border-line" : ""}`}>
-              <div className="font-mono text-[13px] text-blue">{s.time.replace("–", " – ")}</div>
+              <div className="font-mono text-[13px] text-blue">{s.time.replace(/\s*[–-]\s*/, " - ")}</div>
               <div className="mt-1.5 text-[17px] font-bold text-white">{s.label}</div>
               <div className="mt-1 text-[13px] text-body">{s.blurb}</div>
             </div>
@@ -92,7 +92,7 @@ export default async function Home() {
             <MonoLink href="/moves">BROWSE ALL MOVES →</MonoLink>
           </div>
           <p className="mb-7 max-w-[560px] text-[15px] text-body">
-            Video breakdowns, counts, and the fixes for every mistake we see on the floor, from your first sugar push to workshop-only aerials.
+            Step-by-step breakdowns, counts, and the fixes for every mistake we see on the floor, from your first sugar push to workshop-only aerials.
           </p>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
             {featured.map((m) => (

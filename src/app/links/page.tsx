@@ -46,7 +46,7 @@ export default async function LinksPage() {
         <div className="mt-5">
           <Wordmark size={32} />
         </div>
-        <div className="mt-2 text-center font-mono text-[11.5px] tracking-[2px] text-muted">WIXOM, MI · TUESDAYS 7:00–10:00 PM</div>
+        <div className="mt-2 text-center font-mono text-[11.5px] tracking-[2px] text-muted">WIXOM, MI · TUESDAYS 7:00 TO 10:00 PM</div>
 
         <div className="mt-8 flex w-full flex-col gap-3">
           {s.links.meetup ? (

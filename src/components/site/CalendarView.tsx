@@ -1,14 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { MONTHS, parseIso, shortLabel } from "@/lib/dates";
-import type { SiteEvent } from "@/lib/types";
+import { fmt12, MONTHS, parseIso, shortLabel, WEEKDAYS } from "@/lib/dates";
+import type { ScheduleItem, SiteEvent } from "@/lib/types";
 import { AddToCalendar } from "./AddToCalendar";
 
 const DOWS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function CalendarView({ today, events, meetupFallback }: { today: string; events: SiteEvent[]; meetupFallback: string }) {
+export function CalendarView({
+  today,
+  events,
+  meetupFallback,
+  schedule,
+}: {
+  today: string;
+  events: SiteEvent[];
+  meetupFallback: string;
+  schedule: ScheduleItem[];
+}) {
+  const isWeekly = (ev: SiteEvent) => ev.name === "Weekly Lessons + Social";
   const t = parseIso(today);
   const [ym, setYm] = useState({ y: t.getUTCFullYear(), m: t.getUTCMonth() });
   const [view, setView] = useState<"grid" | "list" | null>(null);
@@ -98,7 +109,7 @@ export function CalendarView({ today, events, meetupFallback }: { today: string;
                   <div className="mt-[5px] hidden border border-blue/50 min-[700px]:block px-[5px] py-[3px] font-mono text-[9.5px] leading-[1.35] text-blue">
                     {ev.fromDoorApp && ev.name !== "Weekly Lessons + Social" ? ev.name.toUpperCase() : "LESSONS + SOCIAL"}
                     <br />
-                    7:00 PM
+                    {fmt12(ev.start)}
                   </div>
                 ) : null}
               </div>
@@ -124,18 +135,20 @@ export function CalendarView({ today, events, meetupFallback }: { today: string;
                 <div>
                   <div className="font-display text-[36px] leading-none text-white">{shortLabel(ev.date)}</div>
                   <div className={`mt-0.5 font-mono text-xs ${tonight ? "text-blue" : "text-muted"}`}>
-                    {tonight ? "TONIGHT" : ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][parseIso(ev.date).getUTCDay()]}
+                    {tonight ? "TONIGHT" : WEEKDAYS[parseIso(ev.date).getUTCDay()].toUpperCase()}
                   </div>
                 </div>
                 <div>
                   <div className="text-[19px] font-bold text-white">{ev.topic ? `${ev.name}: ${ev.topic}` : ev.name}</div>
                   {ev.description ? <p className="mt-1.5 text-sm text-body">{ev.description}</p> : null}
-                  <div className="mt-2 font-mono text-xs leading-[1.8] text-body">
-                    7:00 ADVANCED LESSON
-                    <br />
-                    7:30 BEGINNER LESSON
-                    <br />
-                    7:45 SOCIAL DANCE, UNTIL 10:00
+                  <div className="mt-2 font-mono text-xs leading-[1.8] text-body uppercase">
+                    {isWeekly(ev)
+                      ? schedule.map((it) => (
+                          <div key={it.label}>
+                            {it.time} {it.label}
+                          </div>
+                        ))
+                      : `${fmt12(ev.start)} to ${fmt12(ev.end)}`}
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2.5">
                     <span className="font-mono text-[11px] text-muted">

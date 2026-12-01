@@ -22,7 +22,7 @@ export default async function Dashboard() {
   const avg = past.length ? Math.round(past.slice(0, 8).reduce((s, e) => s + Number(e.checkins), 0) / Math.min(8, past.length)) : null;
 
   const kpis = [
-    { label: "AVG ATTENDANCE", value: avg ?? "–", note: "LAST 8 NIGHTS (DOOR APP)", href: "/admin/events" },
+    { label: "AVG ATTENDANCE", value: avg ?? "-", note: "LAST 8 NIGHTS (DOOR APP)", href: "/admin/events" },
     { label: "SUBSCRIBERS", value: subs.count ?? 0, note: "ACTIVE", href: "/admin/subscribers" },
     { label: "MOVES", value: moves.count ?? 0, note: "IN THE VAULT", href: "/admin/moves" },
     { label: "PHOTOS", value: photos.count ?? 0, note: "IN THE GALLERY", href: "/admin/photos" },

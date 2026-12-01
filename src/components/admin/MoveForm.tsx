@@ -26,7 +26,7 @@ export function MoveForm({ move, options }: { move?: Move; options: Option[] }) 
             name="count_rows"
             defaultValue={move?.count_rows.map((r) => `${r.c} | ${r.t}`).join("\n")}
             rows={4}
-            placeholder={"1–2 | Walk, walk\n3&4 | Triple step"}
+            placeholder={"1-2 | Walk, walk\n3&4 | Triple step"}
           />
           <Area
             label="Common mistakes (mistake | fix)"

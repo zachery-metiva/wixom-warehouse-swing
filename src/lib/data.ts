@@ -19,9 +19,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   address: { street: "28243 Beck Rd", suite: "Studio B2", city: "Wixom", state: "MI", zip: "48393" },
   monthlyPass: { price: 32, label: "/ 4 TUESDAYS", enabled: true },
   schedule: [
-    { time: "7:00–7:30", label: "Advanced Lesson", blurb: "Level up your patterns and styling." },
-    { time: "7:30–7:45", label: "Beginner Lesson", blurb: "Everything you need for your first dance." },
-    { time: "7:45–10:00", label: "Social Dance", blurb: "Open floor. Ask anyone to dance." },
+    { time: "7:00-7:30", label: "Advanced Lesson", blurb: "Level up your patterns and styling." },
+    { time: "7:30-7:45", label: "Beginner Lesson", blurb: "Everything you need for your first dance." },
+    { time: "7:45-10:00", label: "Social Dance", blurb: "Open floor. Ask anyone to dance." },
   ],
   links: { meetup: "", instagram: "", facebook: "", discord: "", waiver: "" },
 };

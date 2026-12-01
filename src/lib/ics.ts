@@ -1,3 +1,4 @@
+import { fmt12 } from "./dates";
 import type { SiteEvent } from "./types";
 
 /** Calendar helpers: iCalendar (.ics) files and Google Calendar links.
@@ -35,7 +36,7 @@ export function eventTitle(e: SiteEvent) {
 export function eventDetails(e: SiteEvent, siteUrl: string) {
   const lines = [
     e.description,
-    "7:00 Advanced lesson · 7:30 Beginner lesson · 7:45 Social dance until 10:00.",
+    `${fmt12(e.start)} to ${fmt12(e.end)}.`,
     "No partner needed, no experience required.",
     e.teachers ? `Teaching: ${e.teachers}` : "",
     e.meetupUrl ? `RSVP: ${e.meetupUrl}` : "",

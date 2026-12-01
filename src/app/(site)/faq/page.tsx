@@ -21,7 +21,7 @@ export default async function FaqPage() {
   ];
 
   const tiers = [
-    { k: "DROP-IN", price: door, unit: "/ NIGHT", body: "Both lessons and the full social. Pay at the door, cash or card.", main: true },
+    { k: "DROP-IN", price: door, unit: "/ NIGHT", body: "Both lessons and the full social. Pay at the door with cash, card or Venmo.", main: true },
     settings.monthlyPass.enabled
       ? { k: "MONTHLY PASS", price: `$${settings.monthlyPass.price}`, unit: settings.monthlyPass.label, body: "A month of Tuesdays at a discount. Grab one at the door." }
       : null,

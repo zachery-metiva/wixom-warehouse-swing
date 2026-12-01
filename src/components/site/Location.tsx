@@ -29,7 +29,7 @@ export function Location({ settings, compact = false }: { settings: SiteSettings
           <br />
           {v.line2}
         </address>
-        <div className="mt-2 font-mono text-xs tracking-[1px] text-blue">TUESDAYS · 7:00–10:00 PM</div>
+        <div className="mt-2 font-mono text-xs tracking-[1px] text-blue">TUESDAYS · 7:00 TO 10:00 PM</div>
         {settings.locationNote ? <p className="mt-4 text-sm leading-[1.6] text-body">{settings.locationNote}</p> : null}
         <div className="mt-auto flex flex-wrap gap-2.5 pt-6">
           <a

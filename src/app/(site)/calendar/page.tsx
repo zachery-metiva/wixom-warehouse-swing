@@ -15,13 +15,13 @@ export default async function CalendarPage() {
 
   return (
     <div className="wrap pt-12 pb-[72px]">
-      <PageHeader eyebrow="THE SCHEDULE" lead="Every Tuesday, 7–10 PM. Two lessons, then the floor is yours.">
+      <PageHeader eyebrow="THE SCHEDULE" lead="Every Tuesday, 7 to 10 PM. Two lessons, then the floor is yours.">
         CALENDAR
       </PageHeader>
 
       <div className="mt-9 flex flex-wrap items-start gap-7">
         <div className="min-w-0 flex-[1_1_620px]">
-          <CalendarView today={today} events={events} meetupFallback={settings.links.meetup} />
+          <CalendarView today={today} events={events} meetupFallback={settings.links.meetup} schedule={settings.schedule} />
         </div>
 
         <aside className="flex min-w-[280px] flex-[1_1_300px] flex-col min-[980px]:flex-[0_1_320px] gap-4">
