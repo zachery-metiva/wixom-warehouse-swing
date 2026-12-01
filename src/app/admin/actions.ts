@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
 import { SITE_TAG } from "@/lib/data";
@@ -375,6 +375,7 @@ export async function rejectSubmissions(form: FormData) {
   const ids = form.getAll("id").map(String);
   const { data } = await sb.from("site_photo_submissions").select("id, path, original_path").in("id", ids);
   for (const sub of data ?? []) await removeSubmission(sb, sub);
+  refresh(); // re-render the review queue right away
 }
 
 /* ---------- settings ---------- */
@@ -436,4 +437,5 @@ export async function setSubscriberStatus(form: FormData) {
   const status = str(form, "status");
   if (!["active", "unsubscribed", "bounced"].includes(status)) return;
   await sb.from("site_subscribers").update({ status }).eq("id", str(form, "id"));
+  refresh();
 }

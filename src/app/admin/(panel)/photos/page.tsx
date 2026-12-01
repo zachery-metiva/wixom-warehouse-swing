@@ -1,5 +1,5 @@
 import { addPhoto, approveSubmissions, deletePhoto, rejectSubmissions, savePhoto } from "@/app/admin/actions";
-import { ActionForm, ConfirmButton, ImageUpload } from "@/components/admin/forms";
+import { ActionForm, ConfirmButton, ImageUpload, PendingButton } from "@/components/admin/forms";
 import { AdminTitle, Field, Label, Panel } from "@/components/admin/fields";
 import { requireEditor } from "@/lib/admin";
 import { todayIso } from "@/lib/dates";
@@ -37,9 +37,7 @@ export default async function PhotosAdmin() {
                 {subs.map((s) => (
                   <input key={s.id} type="hidden" name="id" value={s.id} />
                 ))}
-                <button type="submit" className="cursor-pointer bg-blue px-3 py-2 font-mono text-[11px] font-bold text-ink hover:bg-blue-hover">
-                  APPROVE ALL
-                </button>
+                <PendingButton label="APPROVE ALL" pending="APPROVING…" className="bg-blue px-3 py-2 font-mono text-[11px] font-bold text-ink hover:bg-blue-hover" />
               </form>
               <form action={rejectSubmissions}>
                 {subs.map((s) => (
@@ -68,15 +66,15 @@ export default async function PhotosAdmin() {
                   <div className="mt-2 flex gap-2">
                     <form action={approveSubmissions}>
                       <input type="hidden" name="id" value={s.id} />
-                      <button type="submit" className="cursor-pointer border border-blue px-2.5 py-1.5 font-mono text-[10px] text-blue hover:bg-blue/10">
-                        APPROVE
-                      </button>
+                      <PendingButton label="APPROVE" pending="APPROVING…" className="border border-blue px-2.5 py-1.5 font-mono text-[10px] text-blue hover:bg-blue/10" />
                     </form>
                     <form action={rejectSubmissions}>
                       <input type="hidden" name="id" value={s.id} />
-                      <button type="submit" className="cursor-pointer border border-line-strong px-2.5 py-1.5 font-mono text-[10px] text-muted hover:border-advanced hover:text-advanced">
-                        REJECT
-                      </button>
+                      <PendingButton
+                        label="REJECT"
+                        pending="REMOVING…"
+                        className="border border-line-strong px-2.5 py-1.5 font-mono text-[10px] text-muted hover:border-advanced hover:text-advanced"
+                      />
                     </form>
                   </div>
                 </div>

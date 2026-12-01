@@ -39,6 +39,16 @@ export function SaveButton({ label = "SAVE" }: { label?: string }) {
   );
 }
 
+/** Submit button that shows a working label and disables itself while its form's action runs. */
+export function PendingButton({ label, pending: pendingLabel, className = "" }: { label: string; pending: string; className?: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} className={`cursor-pointer disabled:cursor-wait disabled:opacity-60 ${className}`}>
+      {pending ? pendingLabel : label}
+    </button>
+  );
+}
+
 export function ConfirmButton({ label, confirm }: { label: string; confirm: string }) {
   const { pending } = useFormStatus();
   return (
@@ -50,7 +60,7 @@ export function ConfirmButton({ label, confirm }: { label: string; confirm: stri
       }}
       className="cursor-pointer border border-line-strong px-3 py-2 font-mono text-[11px] tracking-[1px] text-muted hover:border-advanced hover:text-advanced"
     >
-      {pending ? "…" : label}
+      {pending ? "WORKING…" : label}
     </button>
   );
 }
