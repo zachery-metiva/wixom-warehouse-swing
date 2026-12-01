@@ -6,6 +6,8 @@ import { todayIso } from "@/lib/dates";
 import type { Photo } from "@/lib/types";
 
 export const metadata = { title: "Photos" };
+// Approving a large batch converts each photo on the server.
+export const maxDuration = 300;
 
 type Submission = { id: string; batch: string; path: string; original_path: string | null; name: string; email: string; note: string; created_at: string };
 

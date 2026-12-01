@@ -86,7 +86,7 @@ export function ImageUpload({
     try {
       const id = crypto.randomUUID();
       const blob = await shrink(file, 2000, keepOriginal);
-      const ext = blob.type === "image/webp" ? "webp" : file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const ext = blob.type === "image/webp" ? "webp" : blob.type === "image/jpeg" ? "jpg" : file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${folder}/${id}.${ext}`;
       const sb = browserClient();
       // Raw bytes, not a Blob: Safari drops the blank-named form field the library uses for Blobs.
@@ -175,5 +175,8 @@ async function shrink(file: File, max: number, forceWebp = false): Promise<Blob>
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return await new Promise<Blob>((res) => canvas.toBlob((b) => res(b ?? file), "image/webp", 0.85));
+  const webp = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/webp", 0.85));
+  if (webp?.type === "image/webp") return webp;
+  // Safari can't encode WebP (it hands back a PNG); use a JPEG instead.
+  return await new Promise<Blob>((res) => canvas.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
 }

@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
 import { SITE_TAG } from "@/lib/data";
+import { toGalleryWebp } from "@/lib/webp";
 import { serverClient } from "@/lib/supabase/server";
 import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
 
@@ -261,10 +262,28 @@ export async function addPhoto(_prev: FormState, form: FormData): Promise<FormSt
   const sb = await requireEditor();
   const src = url(form, "url");
   if (!src) return { ok: false, message: "Upload a photo first." };
-  const [w, h] = str(form, "url_dims", 20).split("x").map(Number);
+  let view = src;
+  let [w, h] = str(form, "url_dims", 20).split("x").map(Number);
+  const original = url(form, "url_original") ?? null;
+  const marker = "/storage/v1/object/public/site-media/";
+  if (original?.includes(marker)) {
+    // Make the viewing copy on the server (Safari can't encode WebP).
+    const res = await fetch(original);
+    if (res.ok) {
+      const out = await toGalleryWebp(await res.arrayBuffer());
+      const viewPath = `gallery/${crypto.randomUUID()}.webp`;
+      const up = await sb.storage.from("site-media").upload(viewPath, out.webp, { contentType: "image/webp", cacheControl: "31536000" });
+      if (!up.error) {
+        if (src.includes(marker)) await sb.storage.from("site-media").remove([decodeURIComponent(src.split(marker)[1])]);
+        view = sb.storage.from("site-media").getPublicUrl(viewPath).data.publicUrl;
+        w = out.width ?? w;
+        h = out.height ?? h;
+      }
+    }
+  }
   const { error } = await sb.from("site_photos").insert({
-    url: src,
-    original_url: url(form, "url_original") ?? null,
+    url: view,
+    original_url: original,
     width: w || null,
     height: h || null,
     caption: str(form, "caption", 200),
@@ -305,29 +324,29 @@ async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, 
   const media = sb.storage.from("site-media");
   const queue = sb.storage.from("site-submissions");
 
-  const view = await queue.download(sub.path);
-  if (view.error) throw view.error;
-  const viewExt = sub.path.split(".").pop() || "webp";
-  const viewPath = `gallery/${pid}.${viewExt}`;
-  const up = await media.upload(viewPath, await view.data.arrayBuffer(), { contentType: view.data.type || "image/webp", cacheControl: "31536000" });
+  // The original (full resolution) is the source; fall back to the preview if it's missing.
+  const srcPath = sub.original_path || sub.path;
+  const src = await queue.download(srcPath);
+  if (src.error) throw src.error;
+  const bytes = await src.data.arrayBuffer();
+  const { webp, width, height } = await toGalleryWebp(bytes);
+  const viewPath = `gallery/${pid}.webp`;
+  const up = await media.upload(viewPath, webp, { contentType: "image/webp", cacheControl: "31536000" });
   if (up.error) throw up.error;
 
   let originalUrl: string | null = null;
-  if (sub.original_path && sub.original_path !== sub.path) {
-    const orig = await queue.download(sub.original_path);
-    if (!orig.error) {
-      const ext = sub.original_path.split(".").pop() || "jpg";
-      const opath = `gallery/originals/${pid}.${ext}`;
-      const up2 = await media.upload(opath, await orig.data.arrayBuffer(), { contentType: orig.data.type || "image/jpeg", cacheControl: "31536000" });
-      if (!up2.error) originalUrl = media.getPublicUrl(opath).data.publicUrl;
-    }
+  if (sub.original_path) {
+    const ext = (sub.original_path.split(".").pop() || "jpg").toLowerCase();
+    const opath = `gallery/originals/${pid}.${ext}`;
+    const up2 = await media.upload(opath, bytes, { contentType: src.data.type || "image/jpeg", cacheControl: "31536000" });
+    if (!up2.error) originalUrl = media.getPublicUrl(opath).data.publicUrl;
   }
 
   const ins = await sb.from("site_photos").insert({
     url: media.getPublicUrl(viewPath).data.publicUrl,
     original_url: originalUrl,
-    width: sub.width,
-    height: sub.height,
+    width: width ?? sub.width,
+    height: height ?? sub.height,
     caption: sub.name ? `Photo by ${sub.name}` : "",
     source: "submission",
     sort: 0,
@@ -343,7 +362,11 @@ async function removeSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, s
 
 export async function approveSubmissions(form: FormData) {
   const sb = await requireEditor();
-  for (const id of form.getAll("id").map(String)) await publishSubmission(sb, id);
+  const ids = form.getAll("id").map(String);
+  // Four at a time keeps a big "approve all" well inside the time limit.
+  for (let i = 0; i < ids.length; i += 4) {
+    await Promise.all(ids.slice(i, i + 4).map((id) => publishSubmission(sb, id).catch((e) => console.error("[approve]", id, e))));
+  }
   updateTag(SITE_TAG);
 }
 

@@ -21,9 +21,10 @@ function canvasBlob(bm: ImageBitmap, scale: number, type: string, quality: numbe
   return new Promise<Blob | null>((r) => c.toBlob(r, type, quality));
 }
 
-/** WebP for viewing on the site. */
-async function toWebp(bm: ImageBitmap, max = 2000) {
-  return canvasBlob(bm, Math.min(1, max / Math.max(bm.width, bm.height)), "image/webp", 0.85);
+/** Small JPEG preview for the review queue. (The site's WebP is made on the
+ *  server when a photo is approved; Safari can't encode WebP in the browser.) */
+async function toPreview(bm: ImageBitmap, max = 1200) {
+  return canvasBlob(bm, Math.min(1, max / Math.max(bm.width, bm.height)), "image/jpeg", 0.8);
 }
 
 /** Keep the original as-is unless it's over 15 MB; then re-encode as a high-quality
@@ -49,6 +50,7 @@ export function PhotoSubmit() {
   const [err, setErr] = useState("");
   const [done, setDone] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const sending = useRef(false); // blocks a second tap before the button disables
 
   function choose(list: FileList | null) {
     if (!list) return;
@@ -67,6 +69,8 @@ export function PhotoSubmit() {
     if (!picks.length) return setErr("Choose at least one photo.");
     if (form.get("company")) return; // honeypot
     if (!form.get("consent")) return setErr("Please confirm the checkbox.");
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setErr("");
     const sb = browserClient();
@@ -92,12 +96,12 @@ export function PhotoSubmit() {
           .from("site-submissions")
           .upload(opath, await original.arrayBuffer(), { contentType: resized ? "image/jpeg" : file.type || "image/jpeg" });
         if (up1.error) throw up1.error;
-        // Photos the browser can't decode (some HEIC) keep the original only.
+        // Photos the browser can't decode (some HEIC) have no preview; the server converts the original on approval.
         let path = opath;
-        const webp = bm ? await toWebp(bm) : null;
-        if (webp) {
-          path = `incoming/${batch}/${id}.webp`;
-          const up2 = await sb.storage.from("site-submissions").upload(path, await webp.arrayBuffer(), { contentType: "image/webp" });
+        const preview = bm ? await toPreview(bm) : null;
+        if (preview) {
+          path = `incoming/${batch}/${id}-preview.jpg`;
+          const up2 = await sb.storage.from("site-submissions").upload(path, await preview.arrayBuffer(), { contentType: "image/jpeg" });
           if (up2.error) throw up2.error;
         }
         const item = { path, original: opath, width: bm?.width ?? null, height: bm?.height ?? null };
@@ -137,6 +141,7 @@ export function PhotoSubmit() {
           (saved ? ` ${saved} photo${saved > 1 ? "s were" : " was"} received before the error.` : " Please try again."),
       );
     } finally {
+      sending.current = false;
       setBusy(false);
       setProgress("");
     }
