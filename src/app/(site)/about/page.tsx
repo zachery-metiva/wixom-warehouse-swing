@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 function Placeholder({ label }: { label: string }) {
   return (
-    <div className="hatch flex h-full w-full items-center justify-center">
+    <div className="hatch flex h-full w-full items-center justify-center px-3 text-center">
       <span className="font-mono text-[11px] tracking-[1px] text-muted">{label}</span>
     </div>
   );
@@ -66,18 +66,18 @@ export default async function AboutPage() {
           <Heading hi="INSTRUCTORS" className="text-[clamp(36px,4.5vw,46px)]">
             THE
           </Heading>
-          <div className="mt-[26px] grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
+          <div className="mt-[26px] grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {instructors.map((t) => (
               <article key={t.id} className="border border-line bg-card">
-                <div className="relative h-[260px]">
+                <div className="relative aspect-[4/3]">
                   {t.headshot_url ? (
-                    <Image src={t.headshot_url} alt={t.name} fill sizes="(max-width: 700px) 100vw, 400px" className="object-cover" />
+                    <Image src={t.headshot_url} alt={t.name} fill sizes="(max-width: 1024px) 50vw, 400px" className="object-cover" />
                   ) : (
-                    <Placeholder label="HEADSHOT COMING SOON" />
+                    <Placeholder label="PHOTO COMING SOON" />
                   )}
                 </div>
-                <div className="px-5 py-[18px]">
-                  <div className="text-lg font-bold text-white">{t.name}</div>
+                <div className="px-3.5 py-3.5 sm:px-5 sm:py-[18px]">
+                  <div className="text-base font-bold text-white sm:text-lg">{t.name}</div>
                   <div className="mt-1 font-mono text-[11px] tracking-[1px] text-blue uppercase">{t.role}</div>
                   {t.bio ? <p className="mt-2.5 text-[13.5px] leading-[1.6] text-body">{t.bio}</p> : null}
                 </div>
