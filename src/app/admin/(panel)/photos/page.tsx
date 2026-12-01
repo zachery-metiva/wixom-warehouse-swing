@@ -13,7 +13,11 @@ export default async function PhotosAdmin() {
   const sb = await requireEditor();
   const { data } = await sb.from("site_photos").select("*").order("sort").order("taken_on", { ascending: false });
   const photos = (data ?? []) as Photo[];
-  const { data: subRows } = await sb.from("site_photo_submissions").select("*").order("created_at", { ascending: false }).limit(200);
+  const { data: subRows, count: waiting } = await sb
+    .from("site_photo_submissions")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: true })
+    .limit(200);
   const subs = (subRows ?? []) as Submission[];
   const signed = subs.length ? (await sb.storage.from("site-submissions").createSignedUrls(subs.map((s) => s.path), 3600)).data ?? [] : [];
   const preview = new Map(signed.map((x) => [x.path, x.signedUrl]));
@@ -24,7 +28,8 @@ export default async function PhotosAdmin() {
       {subs.length ? (
         <Panel className="mb-6 border-warn/50">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
-            <div className="font-mono text-[10px] tracking-[2px] text-warn">SENT IN BY VISITORS · {subs.length} WAITING FOR REVIEW</div>
+            <div className="font-mono text-[10px] tracking-[2px] text-warn">SENT IN BY VISITORS · {waiting ?? subs.length} WAITING FOR REVIEW
+              {(waiting ?? 0) > subs.length ? ` · SHOWING THE OLDEST ${subs.length}` : ""}</div>
             <div className="flex gap-2">
               <form action={approveSubmissions}>
                 {subs.map((s) => (
@@ -38,11 +43,14 @@ export default async function PhotosAdmin() {
                 {subs.map((s) => (
                   <input key={s.id} type="hidden" name="id" value={s.id} />
                 ))}
-                <ConfirmButton label="REJECT ALL" confirm={`Delete all ${subs.length} submitted photos?`} />
+                <ConfirmButton label="REJECT ALL" confirm={`Delete these ${subs.length} submitted photos?`} />
               </form>
             </div>
           </div>
-          <p className="mb-4 text-[13px] text-body">Only approved photos appear on the site. Rejected photos are deleted.</p>
+          <p className="mb-4 text-[13px] text-body">
+            Only approved photos appear on the site. Rejected photos are deleted. The queue holds up to 1,000 photos; visitors see a &quot;queue is
+            full&quot; message beyond that.
+          </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
             {subs.map((s) => (
               <div key={s.id} className="border border-line bg-ink">
