@@ -1,4 +1,4 @@
-import { addPhoto, deletePhoto, savePhoto } from "@/app/admin/actions";
+import { addPhoto, approveSubmissions, deletePhoto, rejectSubmissions, savePhoto } from "@/app/admin/actions";
 import { ActionForm, ConfirmButton, ImageUpload } from "@/components/admin/forms";
 import { AdminTitle, Field, Label, Panel } from "@/components/admin/fields";
 import { requireEditor } from "@/lib/admin";
@@ -7,20 +7,80 @@ import type { Photo } from "@/lib/types";
 
 export const metadata = { title: "Photos" };
 
+type Submission = { id: string; batch: string; path: string; original_path: string | null; name: string; email: string; note: string; created_at: string };
+
 export default async function PhotosAdmin() {
   const sb = await requireEditor();
   const { data } = await sb.from("site_photos").select("*").order("sort").order("taken_on", { ascending: false });
   const photos = (data ?? []) as Photo[];
+  const { data: subRows } = await sb.from("site_photo_submissions").select("*").order("created_at", { ascending: false }).limit(200);
+  const subs = (subRows ?? []) as Submission[];
+  const signed = subs.length ? (await sb.storage.from("site-submissions").createSignedUrls(subs.map((s) => s.path), 3600)).data ?? [] : [];
+  const preview = new Map(signed.map((x) => [x.path, x.signedUrl]));
 
   return (
     <>
       <AdminTitle kicker="FROM THE FLOOR">PHOTOS</AdminTitle>
+      {subs.length ? (
+        <Panel className="mb-6 border-warn/50">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+            <div className="font-mono text-[10px] tracking-[2px] text-warn">SENT IN BY VISITORS · {subs.length} WAITING FOR REVIEW</div>
+            <div className="flex gap-2">
+              <form action={approveSubmissions}>
+                {subs.map((s) => (
+                  <input key={s.id} type="hidden" name="id" value={s.id} />
+                ))}
+                <button type="submit" className="cursor-pointer bg-blue px-3 py-2 font-mono text-[11px] font-bold text-ink hover:bg-blue-hover">
+                  APPROVE ALL
+                </button>
+              </form>
+              <form action={rejectSubmissions}>
+                {subs.map((s) => (
+                  <input key={s.id} type="hidden" name="id" value={s.id} />
+                ))}
+                <ConfirmButton label="REJECT ALL" confirm={`Delete all ${subs.length} submitted photos?`} />
+              </form>
+            </div>
+          </div>
+          <p className="mb-4 text-[13px] text-body">Only approved photos appear on the site. Rejected photos are deleted.</p>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
+            {subs.map((s) => (
+              <div key={s.id} className="border border-line bg-ink">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={preview.get(s.path) ?? ""} alt="" className="aspect-square w-full object-cover" />
+                <div className="p-2.5 text-[12px] leading-[1.45] text-body">
+                  <div className="text-white">{s.name || "Anonymous"}</div>
+                  {s.email ? <div className="truncate text-muted">{s.email}</div> : null}
+                  {s.note ? <div className="mt-1">{s.note}</div> : null}
+                  <div className="mt-1 font-mono text-[10px] text-muted">
+                    {new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Detroit" })}
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    <form action={approveSubmissions}>
+                      <input type="hidden" name="id" value={s.id} />
+                      <button type="submit" className="cursor-pointer border border-blue px-2.5 py-1.5 font-mono text-[10px] text-blue hover:bg-blue/10">
+                        APPROVE
+                      </button>
+                    </form>
+                    <form action={rejectSubmissions}>
+                      <input type="hidden" name="id" value={s.id} />
+                      <button type="submit" className="cursor-pointer border border-line-strong px-2.5 py-1.5 font-mono text-[10px] text-muted hover:border-advanced hover:text-advanced">
+                        REJECT
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
       <Panel className="mb-6 border-blue/40">
         <div className="mb-4 font-mono text-[10px] tracking-[2px] text-blue">ADD A PHOTO</div>
         <ActionForm action={addPhoto} submit="ADD TO GALLERY">
           <div className="mb-4">
             <Label>Photo</Label>
-            <ImageUpload name="url" folder="gallery" label="Choose photo" />
+            <ImageUpload name="url" folder="gallery" label="Choose photo" keepOriginal />
           </div>
           <div className="grid gap-x-4 sm:grid-cols-[2fr_1fr_100px]">
             <Field label="Caption (also used as alt text)" name="caption" placeholder="Dips at the end of the night" />
@@ -29,7 +89,7 @@ export default async function PhotosAdmin() {
           </div>
         </ActionForm>
         <p className="mt-3 font-mono text-[11px] text-muted">
-          The first photo also appears on the About page. Get permission from anyone clearly identifiable before posting.
+          Photos are shown as WebP; the untouched original is kept so visitors can download it at full resolution. The first photo also appears on the About page. Get permission from anyone clearly identifiable before posting.
         </p>
       </Panel>
 

@@ -38,7 +38,18 @@ export type Instructor = {
   active: boolean;
 };
 
-export type Photo = { id: string; url: string; caption: string; taken_on: string | null; sort: number };
+export type Photo = {
+  id: string;
+  /** WebP for viewing */
+  url: string;
+  /** Full-resolution original for downloads (null for older uploads) */
+  original_url: string | null;
+  width: number | null;
+  height: number | null;
+  caption: string;
+  taken_on: string | null;
+  sort: number;
+};
 
 export type ScheduleItem = { time: string; label: string; blurb: string };
 

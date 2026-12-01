@@ -58,8 +58,23 @@ export function ConfirmButton({ label, confirm }: { label: string; confirm: stri
 /** Uploads an image straight from the browser to the public site-media bucket
  *  (storage policies only allow website editors), then fills a hidden input
  *  with its public URL for the surrounding form. */
-export function ImageUpload({ name, initial, folder, label = "Upload image" }: { name: string; initial?: string | null; folder: string; label?: string }) {
+export function ImageUpload({
+  name,
+  initial,
+  folder,
+  label = "Upload image",
+  keepOriginal = false,
+}: {
+  name: string;
+  initial?: string | null;
+  folder: string;
+  label?: string;
+  /** Also store the untouched file (as `${name}_original`) for full-resolution downloads. */
+  keepOriginal?: boolean;
+}) {
   const [value, setValue] = useState(initial ?? "");
+  const [original, setOriginal] = useState("");
+  const [dims, setDims] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -70,13 +85,23 @@ export function ImageUpload({ name, initial, folder, label = "Upload image" }: {
     if (file.size > 10 * 1024 * 1024) return setErr("Images must be under 10 MB.");
     setBusy(true);
     try {
-      const blob = await shrink(file, 2000);
+      const id = crypto.randomUUID();
+      const blob = await shrink(file, 2000, keepOriginal);
       const ext = blob.type === "image/webp" ? "webp" : file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+      const path = `${folder}/${id}.${ext}`;
       const sb = browserClient();
       const { error } = await sb.storage.from("site-media").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
       if (error) throw error;
       setValue(sb.storage.from("site-media").getPublicUrl(path).data.publicUrl);
+      if (keepOriginal) {
+        const oext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const opath = `${folder}/originals/${id}.${oext}`;
+        const up = await sb.storage.from("site-media").upload(opath, file, { contentType: file.type, cacheControl: "31536000" });
+        if (up.error) throw up.error;
+        setOriginal(sb.storage.from("site-media").getPublicUrl(opath).data.publicUrl);
+        const bm = await createImageBitmap(file).catch(() => null);
+        setDims(bm ? `${bm.width}x${bm.height}` : "");
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed.");
     } finally {
@@ -87,6 +112,12 @@ export function ImageUpload({ name, initial, folder, label = "Upload image" }: {
   return (
     <div className="flex flex-wrap items-center gap-4">
       <input type="hidden" name={name} value={value} />
+      {keepOriginal ? (
+        <>
+          <input type="hidden" name={`${name}_original`} value={original} />
+          <input type="hidden" name={`${name}_dims`} value={dims} />
+        </>
+      ) : null}
       {value ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={value} alt="" className="h-20 w-20 border border-line object-cover" />
@@ -98,7 +129,7 @@ export function ImageUpload({ name, initial, folder, label = "Upload image" }: {
         <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
       </label>
       {value ? (
-        <button type="button" onClick={() => setValue("")} className="cursor-pointer font-mono text-[11px] text-muted hover:text-advanced">
+        <button type="button" onClick={() => (setValue(""), setOriginal(""), setDims(""))} className="cursor-pointer font-mono text-[11px] text-muted hover:text-advanced">
           REMOVE
         </button>
       ) : null}
@@ -108,12 +139,12 @@ export function ImageUpload({ name, initial, folder, label = "Upload image" }: {
 }
 
 /** Resize large photos in the browser before upload (keeps storage and page weight down). */
-async function shrink(file: File, max: number): Promise<Blob> {
+async function shrink(file: File, max: number, forceWebp = false): Promise<Blob> {
   if (file.type === "image/gif" || file.type === "image/svg+xml") return file;
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) return file;
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && file.size < 1_500_000) return file;
+  if (!forceWebp && scale === 1 && file.size < 1_500_000) return file;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);

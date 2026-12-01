@@ -261,8 +261,12 @@ export async function addPhoto(_prev: FormState, form: FormData): Promise<FormSt
   const sb = await requireEditor();
   const src = url(form, "url");
   if (!src) return { ok: false, message: "Upload a photo first." };
+  const [w, h] = str(form, "url_dims", 20).split("x").map(Number);
   const { error } = await sb.from("site_photos").insert({
     url: src,
+    original_url: url(form, "url_original") ?? null,
+    width: w || null,
+    height: h || null,
     caption: str(form, "caption", 200),
     taken_on: str(form, "taken_on", 10) || null,
     sort: Math.round(num(form, "sort", 0)),
@@ -282,13 +286,72 @@ export async function savePhoto(_prev: FormState, form: FormData): Promise<FormS
 export async function deletePhoto(form: FormData) {
   const sb = await requireEditor();
   const id = str(form, "id");
-  const { data } = await sb.from("site_photos").select("url").eq("id", id).maybeSingle();
+  const { data } = await sb.from("site_photos").select("url, original_url").eq("id", id).maybeSingle();
   await sb.from("site_photos").delete().eq("id", id);
   const marker = "/storage/v1/object/public/site-media/";
-  if (data?.url?.includes(marker)) {
-    await sb.storage.from("site-media").remove([decodeURIComponent(data.url.split(marker)[1])]);
-  }
+  const paths = [data?.url, data?.original_url]
+    .filter((u): u is string => !!u && u.includes(marker))
+    .map((u) => decodeURIComponent(u.split(marker)[1]));
+  if (paths.length) await sb.storage.from("site-media").remove(paths);
   updateTag(SITE_TAG);
+}
+
+/* ---------- visitor photo submissions ---------- */
+
+async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, id: string) {
+  const { data: sub, error } = await sb.from("site_photo_submissions").select("*").eq("id", id).maybeSingle();
+  if (error || !sub) throw new Error("Submission not found.");
+  const pid = crypto.randomUUID();
+  const media = sb.storage.from("site-media");
+  const queue = sb.storage.from("site-submissions");
+
+  const view = await queue.download(sub.path);
+  if (view.error) throw view.error;
+  const viewExt = sub.path.split(".").pop() || "webp";
+  const viewPath = `gallery/${pid}.${viewExt}`;
+  const up = await media.upload(viewPath, view.data, { contentType: view.data.type || "image/webp", cacheControl: "31536000" });
+  if (up.error) throw up.error;
+
+  let originalUrl: string | null = null;
+  if (sub.original_path && sub.original_path !== sub.path) {
+    const orig = await queue.download(sub.original_path);
+    if (!orig.error) {
+      const ext = sub.original_path.split(".").pop() || "jpg";
+      const opath = `gallery/originals/${pid}.${ext}`;
+      const up2 = await media.upload(opath, orig.data, { contentType: orig.data.type || "image/jpeg", cacheControl: "31536000" });
+      if (!up2.error) originalUrl = media.getPublicUrl(opath).data.publicUrl;
+    }
+  }
+
+  const ins = await sb.from("site_photos").insert({
+    url: media.getPublicUrl(viewPath).data.publicUrl,
+    original_url: originalUrl,
+    width: sub.width,
+    height: sub.height,
+    caption: sub.name ? `Photo by ${sub.name}` : "",
+    source: "submission",
+    sort: 0,
+  });
+  if (ins.error) throw ins.error;
+  await removeSubmission(sb, sub);
+}
+
+async function removeSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, sub: { id: string; path: string; original_path: string | null }) {
+  await sb.storage.from("site-submissions").remove([sub.path, sub.original_path].filter((p): p is string => !!p));
+  await sb.from("site_photo_submissions").delete().eq("id", sub.id);
+}
+
+export async function approveSubmissions(form: FormData) {
+  const sb = await requireEditor();
+  for (const id of form.getAll("id").map(String)) await publishSubmission(sb, id);
+  updateTag(SITE_TAG);
+}
+
+export async function rejectSubmissions(form: FormData) {
+  const sb = await requireEditor();
+  const ids = form.getAll("id").map(String);
+  const { data } = await sb.from("site_photo_submissions").select("id, path, original_path").in("id", ids);
+  for (const sub of data ?? []) await removeSubmission(sb, sub);
 }
 
 /* ---------- settings ---------- */
