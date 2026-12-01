@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   tagline:
     "Lessons, socials, and a community that shows up every week. No partner needed, no experience required. Just come dance.",
   firstTimerStrip: true,
-  email: "hello@warehouseswing.com",
+  email: "support@warehouseswing.com",
   locationName: "The Warehouse",
   locationNote: "Free parking on site; the door with the blue light is the right one.",
   mapUrl: "",
