@@ -28,12 +28,28 @@ export function PhotoSubmit() {
   const [done, setDone] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
-  function choose(files: FileList | null) {
-    if (!files) return;
+  async function choose(list: FileList | null) {
+    if (!list) return;
     setErr("");
-    const imgs = [...files].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    // Copy each file into memory right away. Safari can lose access to picked
+    // files once the input changes, which then uploads an empty body.
+    const files = (
+      await Promise.all(
+        [...list].map(async (f) => {
+          try {
+            const buf = await f.arrayBuffer();
+            return buf.byteLength ? new File([buf], f.name, { type: f.type || "image/jpeg", lastModified: f.lastModified }) : null;
+          } catch {
+            return null;
+          }
+        }),
+      )
+    ).filter((f): f is File => !!f);
+    const unreadable = list.length - files.length;
+    const imgs = files.filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
     const tooBig = imgs.filter((f) => f.size > 15 * 1024 * 1024).length;
     const ok = imgs.filter((f) => f.size <= 15 * 1024 * 1024);
+    if (unreadable) setErr(`${unreadable} photo${unreadable > 1 ? "s" : ""} couldn't be read. Try choosing ${unreadable > 1 ? "them" : "it"} again.`);
     setPicks((prev) => {
       const next = [...prev, ...ok.map((file) => ({ file, preview: URL.createObjectURL(file) }))].slice(0, MAX);
       if (prev.length + ok.length > MAX) setErr(`Up to ${MAX} photos at a time.`);
@@ -55,17 +71,20 @@ export function PhotoSubmit() {
     try {
       for (const [i, { file }] of picks.entries()) {
         setProgress(`Uploading ${i + 1} of ${picks.length}…`);
+        if (!file.size) throw new Error("One of the photos was empty. Remove it and try again.");
         const id = crypto.randomUUID();
         const webp = await toWebp(file);
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
         const original = `incoming/${batch}/${id}-original.${ext}`;
-        const up1 = await sb.storage.from("site-submissions").upload(original, file, { contentType: file.type || "image/jpeg" });
+        // Send raw bytes, not a Blob: the library wraps Blobs in a form field with a
+        // blank name, which Safari drops (the upload then arrives empty).
+        const up1 = await sb.storage.from("site-submissions").upload(original, await file.arrayBuffer(), { contentType: file.type || "image/jpeg" });
         if (up1.error) throw up1.error;
         // Photos the browser can't decode (some HEIC) are kept as the original only; admin converts on approval.
         let path = original;
         if (webp) {
           path = `incoming/${batch}/${id}.webp`;
-          const up2 = await sb.storage.from("site-submissions").upload(path, webp.blob, { contentType: "image/webp" });
+          const up2 = await sb.storage.from("site-submissions").upload(path, await webp.blob.arrayBuffer(), { contentType: "image/webp" });
           if (up2.error) throw up2.error;
         }
         items.push({ path, original, width: webp?.width ?? null, height: webp?.height ?? null });
@@ -103,10 +122,11 @@ export function PhotoSubmit() {
             accept="image/*"
             multiple
             className="sr-only"
-            onChange={(e) => {
+            onChange={async (e) => {
+              const input = e.currentTarget;
               setDone(0);
-              choose(e.target.files);
-              e.target.value = "";
+              await choose(input.files);
+              input.value = "";
             }}
           />
         </label>

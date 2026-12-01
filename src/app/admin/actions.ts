@@ -309,7 +309,7 @@ async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, 
   if (view.error) throw view.error;
   const viewExt = sub.path.split(".").pop() || "webp";
   const viewPath = `gallery/${pid}.${viewExt}`;
-  const up = await media.upload(viewPath, view.data, { contentType: view.data.type || "image/webp", cacheControl: "31536000" });
+  const up = await media.upload(viewPath, await view.data.arrayBuffer(), { contentType: view.data.type || "image/webp", cacheControl: "31536000" });
   if (up.error) throw up.error;
 
   let originalUrl: string | null = null;
@@ -318,7 +318,7 @@ async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, 
     if (!orig.error) {
       const ext = sub.original_path.split(".").pop() || "jpg";
       const opath = `gallery/originals/${pid}.${ext}`;
-      const up2 = await media.upload(opath, orig.data, { contentType: orig.data.type || "image/jpeg", cacheControl: "31536000" });
+      const up2 = await media.upload(opath, await orig.data.arrayBuffer(), { contentType: orig.data.type || "image/jpeg", cacheControl: "31536000" });
       if (!up2.error) originalUrl = media.getPublicUrl(opath).data.publicUrl;
     }
   }

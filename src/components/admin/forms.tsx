@@ -90,13 +90,14 @@ export function ImageUpload({
       const ext = blob.type === "image/webp" ? "webp" : file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${folder}/${id}.${ext}`;
       const sb = browserClient();
-      const { error } = await sb.storage.from("site-media").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
+      // Raw bytes, not a Blob: Safari drops the blank-named form field the library uses for Blobs.
+      const { error } = await sb.storage.from("site-media").upload(path, await blob.arrayBuffer(), { contentType: blob.type || "image/jpeg", cacheControl: "31536000" });
       if (error) throw error;
       setValue(sb.storage.from("site-media").getPublicUrl(path).data.publicUrl);
       if (keepOriginal) {
         const oext = file.name.split(".").pop()?.toLowerCase() || "jpg";
         const opath = `${folder}/originals/${id}.${oext}`;
-        const up = await sb.storage.from("site-media").upload(opath, file, { contentType: file.type, cacheControl: "31536000" });
+        const up = await sb.storage.from("site-media").upload(opath, await file.arrayBuffer(), { contentType: file.type || "image/jpeg", cacheControl: "31536000" });
         if (up.error) throw up.error;
         setOriginal(sb.storage.from("site-media").getPublicUrl(opath).data.publicUrl);
         const bm = await createImageBitmap(file).catch(() => null);
