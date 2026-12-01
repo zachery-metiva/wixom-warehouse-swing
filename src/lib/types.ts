@@ -66,6 +66,23 @@ export type SiteSettings = {
   links: { meetup: string; instagram: string; facebook: string; discord: string; waiver: string };
   /** Extra buttons on the /links page, managed in admin Settings. */
   customLinks: { label: string; url: string }[];
+  /** Default wording for the post-to-Meetup/Facebook helper (admin Settings). */
+  meetup: MeetupDefaults;
+};
+
+export type MeetupDefaults = {
+  /** Title for nights with a lesson. */
+  titleLesson: string;
+  /** Title for nights without one; {name} is the night's name. */
+  titleNoLesson: string;
+  /** Heading for the first lesson when the night has no topic. */
+  lessonHeading: string;
+  /** Text under it when the night has no description. */
+  lessonText: string;
+  beginnerHeading: string;
+  beginnerText: string;
+  /** One line each. {price}, {waiver}, {calendar}, {parking}, {address}, {site}. */
+  additionalInfo: string;
 };
 
 export type Pricing = { door: number; student: number | null };

@@ -12,6 +12,7 @@ export async function postVenue(): Promise<PostVenue> {
     site: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://warehouseswing.com").replace(/\/$/, ""),
     meetupGroup: s.links.meetup,
     weekly: s.schedule,
+    meetup: s.meetup,
   };
 }
 

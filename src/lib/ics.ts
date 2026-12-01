@@ -5,7 +5,7 @@ import type { SiteEvent } from "./types";
  *  Times are local to Wixom (America/Detroit) and carry a TZID so every
  *  calendar app shows them at the right hour. */
 
-export const VENUE = "The Warehouse, 28243 Beck Rd, Studio B2, Wixom, MI 48393";
+export const VENUE = "The Warehouse, 28243 Beck Rd, Unit B2, Wixom, MI 48393";
 const TZID = "America/Detroit";
 
 // US Eastern rules (second Sunday in March / first Sunday in November).

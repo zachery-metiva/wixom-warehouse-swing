@@ -4,6 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
 import { SITE_TAG } from "@/lib/data";
+import { DEFAULT_MEETUP } from "@/lib/meetup-defaults";
 import { todayIso } from "@/lib/dates";
 import { toGalleryWebp } from "@/lib/webp";
 import { serverClient } from "@/lib/supabase/server";
@@ -446,6 +447,15 @@ export async function saveSettings(_prev: FormState, form: FormData): Promise<Fo
       facebook: url(form, "facebook") ?? "",
       discord: url(form, "discord") ?? "",
       waiver: url(form, "waiver") ?? "",
+    },
+    meetup: {
+      titleLesson: str(form, "mu_titleLesson", 80) || DEFAULT_MEETUP.titleLesson,
+      titleNoLesson: str(form, "mu_titleNoLesson", 80) || DEFAULT_MEETUP.titleNoLesson,
+      lessonHeading: str(form, "mu_lessonHeading", 80) || DEFAULT_MEETUP.lessonHeading,
+      lessonText: str(form, "mu_lessonText", 500),
+      beginnerHeading: str(form, "mu_beginnerHeading", 80),
+      beginnerText: str(form, "mu_beginnerText", 500),
+      additionalInfo: str(form, "mu_additionalInfo", 2000),
     },
     customLinks: parsePairs(str(form, "customLinks", 4000), "label", "url")
       .filter((l) => l.label && /^https?:\/\/\S+$/i.test(l.url))

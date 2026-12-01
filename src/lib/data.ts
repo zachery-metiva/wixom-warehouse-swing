@@ -3,10 +3,12 @@ import { cacheLife, cacheTag } from "next/cache";
 import { publicClient } from "./supabase/public";
 import { supabaseConfigured } from "./supabase/env";
 import { addDays, dow, todayIso } from "./dates";
+import { DEFAULT_MEETUP } from "./meetup-defaults";
 import type { Faq, Instructor, Move, Photo, Pricing, SiteEvent, SiteSettings } from "./types";
 
 /** Every public read is tagged "site"; admin saves call updateTag("site"). */
 export const SITE_TAG = "site";
+
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   tagline:
@@ -16,7 +18,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   locationName: "The Warehouse",
   locationNote: "Free parking on site; the door with the blue light is the right one.",
   mapUrl: "",
-  address: { street: "28243 Beck Rd", suite: "Studio B2", city: "Wixom", state: "MI", zip: "48393" },
+  address: { street: "28243 Beck Rd", suite: "Unit B2", city: "Wixom", state: "MI", zip: "48393" },
   monthlyPass: { price: 32, label: "/ 4 TUESDAYS", enabled: true },
   schedule: [
     { time: "7:00-7:30", label: "Advanced Lesson", blurb: "Level up your patterns and styling." },
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   ],
   links: { meetup: "", instagram: "", facebook: "", discord: "", waiver: "" },
   customLinks: [],
+  meetup: DEFAULT_MEETUP,
 };
 
 function warn(where: string, error: unknown) {
@@ -47,6 +50,7 @@ export async function getSettings(): Promise<SiteSettings> {
     address: { ...DEFAULT_SETTINGS.address, ...(stored.address ?? {}) },
     schedule: stored.schedule?.length ? stored.schedule : DEFAULT_SETTINGS.schedule,
     customLinks: Array.isArray(stored.customLinks) ? stored.customLinks : [],
+    meetup: { ...DEFAULT_MEETUP, ...(stored.meetup ?? {}) },
   };
 }
 

@@ -1,3 +1,5 @@
+import type { MeetupDefaults } from "./types";
+
 /** Builds the copy-and-paste text for posting a night on Meetup and Facebook.
  *  Neither site lets us create the event automatically (Meetup needs its paid
  *  Pro plan; Facebook removed event creation from its API), so we prepare
@@ -17,7 +19,7 @@ export type PostNight = {
   priceCents: number;
 };
 
-export type PostVenue = { name: string; address: string; note: string; site: string; meetupGroup: string; weekly: ScheduleBlock[] };
+export type PostVenue = { name: string; address: string; note: string; site: string; meetupGroup: string; weekly: ScheduleBlock[]; meetup: MeetupDefaults };
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -36,9 +38,12 @@ function teacherList(s: string) {
   return `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
 }
 
-/** Meetup caps titles at 80 characters. */
-export function postTitle(n: PostNight) {
-  const t = n.topic ? `${n.name}: ${n.topic}` : n.name;
+/** Title for Meetup and Facebook. There, nights are billed as "Modern Swing" so
+ *  dancers can tell it isn't East or West Coast Swing; the website keeps its own names.
+ *  Lesson nights: "Modern Swing Lesson & Social". Other nights: "<name>: Modern Swing Social".
+ *  Meetup caps titles at 80 characters. */
+export function postTitle(n: PostNight, m: MeetupDefaults) {
+  const t = /modern swing/i.test(n.name) ? n.name : n.lesson ? m.titleLesson.replace(/\{name\}/g, n.name) : m.titleNoLesson.replace(/\{name\}/g, n.name);
   return t.length > 80 ? `${t.slice(0, 79).trimEnd()}…` : t;
 }
 
@@ -84,35 +89,43 @@ type Section = { heading: string; by?: string; lines: string[] };
 function sections(n: PostNight, v: PostVenue): Section[] {
   const blocks = agenda(n, v.weekly);
   const by = n.teachers ? `taught by ${teacherList(n.teachers)}` : undefined;
-  const price = n.priceCents ? `$${(n.priceCents / 100).toFixed(n.priceCents % 100 ? 2 : 0)} at the door (cash, Venmo or card).` : "Free.";
+  const m = v.meetup;
+  const price = n.priceCents ? `$${(n.priceCents / 100).toFixed(n.priceCents % 100 ? 2 : 0)}` : "Free";
   const out: Section[] = [{ heading: "Agenda", lines: blocks.map((b) => `${range(b.from, b.to)}: ${b.label}`) }];
 
   const lessons = blocks.filter((b) => /lesson/i.test(b.label));
   if (lessons.length) {
     // First lesson of the night: the topic and description from the website.
     out.push({
-      heading: n.topic ? `${n.topic} Lesson` : "Swing Lesson",
+      heading: n.topic ? `${n.topic} Lesson` : m.lessonHeading,
       by,
-      lines: [n.description.trim() || (n.level && n.level !== "All levels" ? `${n.level} level.` : "Details coming soon.")].concat(
+      lines: [n.description.trim() || (n.level && n.level !== "All levels" ? `${n.level} level.` : m.lessonText)].filter(Boolean).concat(
         n.description.trim() && n.level && n.level !== "All levels" ? [`Level: ${n.level}.`] : [],
       ),
     });
     // Standard Tuesday: the beginner lesson, using its blurb from Settings.
-    const beginner = v.weekly.find((b) => /beginner/i.test(b.label));
-    if (lessons.length > 1 && beginner) out.push({ heading: "Beginner Modern Swing Lesson", by, lines: [beginner.blurb || "Everything you need for your first dance."] });
+    if (lessons.length > 1 && m.beginnerHeading) out.push({ heading: m.beginnerHeading, by, lines: [m.beginnerText].filter(Boolean) });
   } else if (n.description.trim()) {
     out.push({ heading: "About this night", lines: [n.description.trim()] });
   }
 
-  out.push({
+  if (m.additionalInfo.trim()) out.push({
     heading: "Additional Info",
-    lines: [
-      "All experience levels are welcome, and no partner is required.",
-      price,
-      `First time? Everyone signs a quick waiver on their first night: ${v.site}/waiver`,
-      v.note || "",
-      `All upcoming nights: ${v.site}/calendar`,
-    ].filter(Boolean),
+    lines: m.additionalInfo
+      .split("\n")
+      .map((l) =>
+        l
+          // Free nights: "{price} at the door (cash, Venmo or card)." reads as "Free admission."
+          .replace(/^\{price\} at the door.*$/, n.priceCents ? "$&" : "Free admission.")
+          .replace(/\{price\}/g, price)
+          .replace(/\{waiver\}/g, `${v.site}/waiver`)
+          .replace(/\{calendar\}/g, `${v.site}/calendar`)
+          .replace(/\{parking\}/g, v.note)
+          .replace(/\{address\}/g, `${v.name}, ${v.address}`)
+          .replace(/\{site\}/g, v.site)
+          .trim(),
+      )
+      .filter(Boolean),
   });
   return out;
 }

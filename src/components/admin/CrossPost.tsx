@@ -58,7 +58,7 @@ export function CrossPost({
   meetupUrl: string | null;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(setMeetupLink, null);
-  const title = postTitle(night);
+  const title = postTitle(night, venue.meetup);
   const details = postDetails(night, venue);
   const when = `${longDate(night.date)}, ${night.doors} to ${night.end}`;
   const btn = "inline-flex items-center gap-2 border px-4 py-2.5 font-mono text-[11px] tracking-[1px]";
@@ -81,7 +81,7 @@ export function CrossPost({
             OPEN FACEBOOK ↗
           </a>
         </div>
-        <CopyBox label="Title" text={title} />
+        <CopyBox label="Title (Meetup & Facebook)" text={title} />
         <div className="grid gap-4 sm:grid-cols-2">
           <CopyBox label="Date and time" text={when} />
           <CopyBox label="Location" text={`${venue.name}, ${venue.address}`} />

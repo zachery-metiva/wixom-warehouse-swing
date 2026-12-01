@@ -20,6 +20,7 @@ export default async function SettingsAdmin() {
     links: { ...DEFAULT_SETTINGS.links, ...(stored.links ?? {}) },
     monthlyPass: { ...DEFAULT_SETTINGS.monthlyPass, ...(stored.monthlyPass ?? {}) },
     address: { ...DEFAULT_SETTINGS.address, ...(stored.address ?? {}) },
+    meetup: { ...DEFAULT_SETTINGS.meetup, ...(stored.meetup ?? {}) },
   };
   const tiers = (pricing.data ?? []) as { name: string; price: number }[];
 
@@ -82,6 +83,29 @@ export default async function SettingsAdmin() {
               <Field label="Monthly pass price ($)" name="passPrice" type="number" defaultValue={s.monthlyPass.price} />
               <Field label="Pass label" name="passLabel" defaultValue={s.monthlyPass.label} />
             </div>
+          </Panel>
+          <Panel className="xl:col-span-2">
+            <div className="mb-2 font-mono text-[10px] tracking-[2px] text-blue">MEETUP &amp; FACEBOOK POSTS</div>
+            <p className="mb-5 max-w-[820px] text-[13px] leading-[1.6] text-body">
+              Default wording for the &quot;Post to Meetup &amp; Facebook&quot; panel on each night. The agenda comes from the weekly schedule above
+              and each night&apos;s topic, teachers and description fill in on their own. Billing nights as &quot;Modern Swing&quot; there tells dancers
+              it isn&apos;t East or West Coast Swing.
+            </p>
+            <div className="grid gap-x-4 sm:grid-cols-2">
+              <Field label="Title, nights with a lesson" name="mu_titleLesson" defaultValue={s.meetup.titleLesson} hint="Names that already say Modern Swing are used as-is." />
+              <Field label="Title, nights without a lesson" name="mu_titleNoLesson" defaultValue={s.meetup.titleNoLesson} hint="{name} is the night's name, e.g. Live Band Night." />
+              <Field label="Lesson heading (no topic set)" name="mu_lessonHeading" defaultValue={s.meetup.lessonHeading} hint="With a topic, the heading is the topic, e.g. Aerials Lesson." />
+              <Field label="Lesson text (no description set)" name="mu_lessonText" defaultValue={s.meetup.lessonText} />
+              <Field label="Beginner lesson heading" name="mu_beginnerHeading" defaultValue={s.meetup.beginnerHeading} hint="Leave blank to leave the beginner section out." />
+              <Field label="Beginner lesson text" name="mu_beginnerText" defaultValue={s.meetup.beginnerText} />
+            </div>
+            <Area
+              label="Additional Info (one line each)"
+              name="mu_additionalInfo"
+              rows={6}
+              defaultValue={s.meetup.additionalInfo}
+              hint="Fill-ins: {price} door price, {waiver} waiver page link, {calendar} calendar link, {parking} arrival tips, {address} venue and address, {site} website. Leave blank to drop the section."
+            />
           </Panel>
         </div>
       </ActionForm>
