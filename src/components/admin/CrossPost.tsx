@@ -4,11 +4,18 @@ import { useActionState, useState } from "react";
 import { setMeetupLink, type FormState } from "@/app/admin/actions";
 import { FACEBOOK_CREATE_URL, longDate, meetupGroupUrl, postDetails, postTitle, type PostNight, type PostVenue } from "@/lib/crosspost";
 
-function CopyBox({ label, text, rows = 1 }: { label: string; text: string; rows?: number }) {
+function CopyBox({ label, text, html, rows = 1 }: { label: string; text: string; html?: string; rows?: number }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text);
+      // With html, paste keeps the bold headings in Meetup's and Facebook's editors.
+      if (html && typeof ClipboardItem !== "undefined") {
+        await navigator.clipboard.write([
+          new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) }),
+        ]);
+      } else {
+        await navigator.clipboard.writeText(text);
+      }
     } catch {
       // Older browsers: select the text so Cmd/Ctrl+C works.
       const el = document.getElementById(`cp-${label}`) as HTMLInputElement | HTMLTextAreaElement | null;
@@ -79,7 +86,7 @@ export function CrossPost({
           <CopyBox label="Date and time" text={when} />
           <CopyBox label="Location" text={`${venue.name}, ${venue.address}`} />
         </div>
-        <CopyBox label="Details" text={details} rows={Math.min(16, details.split("\n").length + 1)} />
+        <CopyBox label="Details" text={details.text} html={details.html} rows={Math.min(18, details.text.split("\n").length + 1)} />
         <p className="text-[12px] leading-[1.5] text-muted">
           Meetup: on the group page click <b className="text-strong">Create event</b>, then <b className="text-strong">New event</b>. Facebook: choose the
           Warehouse Swing page as the host. Either site&apos;s address search may need the street address typed in.
