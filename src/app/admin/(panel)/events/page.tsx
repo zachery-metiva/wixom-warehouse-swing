@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { addClosure, removeClosure, saveEventNotes } from "@/app/admin/actions";
 import type { Planned } from "@/components/admin/EventEditor";
+import { CrossPost } from "@/components/admin/CrossPost";
 import { ActionForm, ConfirmButton } from "@/components/admin/forms";
+import { to12, type PostNight, type PostVenue } from "@/lib/crosspost";
+import { NIGHT_END, postVenue } from "./_post";
 import { AdminTitle, Area, Check, Field, Panel, Select } from "@/components/admin/fields";
 import { requireEditor } from "@/lib/admin";
 import { addDays, longLabel, todayIso } from "@/lib/dates";
@@ -14,6 +17,8 @@ type AdminEvent = {
   date: string;
   name: string;
   lesson_teacher: string;
+  lesson_start: string;
+  social_start: string;
   capacity: number;
   is_active: boolean;
   checkins: number;
@@ -28,11 +33,14 @@ export default async function EventsPage({ searchParams }: PageProps<"/admin/eve
   const { msg } = await searchParams;
   const sb = await requireEditor();
   const today = todayIso();
-  const [ev, cl, pl] = await Promise.all([
+  const [ev, cl, pl, extra, venueInfo] = await Promise.all([
     sb.rpc("site_admin_events", { p_from: addDays(today, -28), p_to: addDays(today, 180) }),
     sb.from("site_closures").select("*").gte("date", today).order("date"),
     sb.from("site_planned_events").select("*").is("door_event_id", null).gte("date", today).order("date"),
+    sb.rpc("site_admin_events_post", { p_from: today, p_to: addDays(today, 180) }),
+    postVenue(),
   ]);
+  const extraById = new Map(((extra.data ?? []) as { id: string; doors_open: string; price_cents: number }[]).map((x) => [x.id, x]));
   // The planner needs the site_planned_events migration; until it is applied, say so instead of failing.
   const plannerReady = !pl.error;
   const planned = (pl.data ?? []) as Planned[];
@@ -108,7 +116,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/admin/eve
       ) : (
         <div className="mb-10 flex flex-col gap-3.5">
           {upcoming.map((e) => (
-            <EventEditor key={e.id} e={e} />
+            <EventEditor key={e.id} e={e} venue={venueInfo} extra={extraById.get(e.id)} />
           ))}
         </div>
       )}
@@ -156,7 +164,20 @@ export default async function EventsPage({ searchParams }: PageProps<"/admin/eve
   );
 }
 
-function EventEditor({ e }: { e: AdminEvent }) {
+function EventEditor({ e, venue, extra }: { e: AdminEvent; venue: PostVenue; extra?: { doors_open: string; price_cents: number } }) {
+  const night: PostNight = {
+    date: e.date,
+    name: e.name,
+    topic: e.topic,
+    level: e.level,
+    description: e.description,
+    teachers: e.lesson_teacher,
+    doors: to12(extra?.doors_open || e.lesson_start || "7:00 PM"),
+    lesson: e.lesson_start ? to12(e.lesson_start) : "",
+    social: to12(e.social_start || "7:45 PM"),
+    end: NIGHT_END,
+    priceCents: extra?.price_cents ?? 0,
+  };
   return (
     <details className="group border border-line bg-ink">
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-3 px-5 py-4 hover:bg-card">
@@ -177,9 +198,11 @@ function EventEditor({ e }: { e: AdminEvent }) {
             <Select label="Level" name="level" options={LEVELS} defaultValue={e.level} />
           </div>
           <Area label="Description" name="description" defaultValue={e.description} rows={3} />
-          <Field label="Meetup link" name="meetup_url" type="url" defaultValue={e.meetup_url} placeholder="https://www.meetup.com/…" />
           <Check label="Hide this night from the public website" name="hidden" defaultChecked={e.hidden} />
         </ActionForm>
+        <div className="mt-6">
+          <CrossPost night={night} venue={venue} kind="event" id={e.id} meetupUrl={e.meetup_url} />
+        </div>
       </div>
     </details>
   );

@@ -9,7 +9,7 @@ import { toGalleryWebp } from "@/lib/webp";
 import { serverClient } from "@/lib/supabase/server";
 import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
 
-export type FormState = { ok: boolean; message: string } | null;
+export type FormState = { ok: boolean; message: string; id?: string } | null;
 
 const done = (message = "Saved. The live site is updated."): FormState => {
   updateTag(SITE_TAG);
@@ -52,7 +52,7 @@ export async function saveEventNotes(_prev: FormState, form: FormData): Promise<
     topic: str(form, "topic", 120),
     level: (LEVELS as readonly string[]).includes(level) ? level : "All levels",
     description: str(form, "description", 2000),
-    meetup_url: url(form, "meetup_url"),
+    ...(form.has("meetup_url") ? { meetup_url: url(form, "meetup_url") } : {}),
     hidden: bool(form, "hidden"),
   });
   return error ? fail(error) : done();
@@ -113,9 +113,10 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
     topic: str(form, "topic", 120),
     level: (LEVELS as readonly string[]).includes(level) ? level : "All levels",
     description: str(form, "description", 2000),
-    meetup_url: url(form, "meetup_url"),
     hidden: bool(form, "hidden"),
     enforce_capacity: bool(form, "enforce_capacity"),
+    // Only when the form has the field; the post-to-Meetup panel can also set it.
+    ...(form.has("meetup_url") ? { meetup_url: url(form, "meetup_url") } : {}),
   };
 
   if (id) {
@@ -141,13 +142,15 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
     const taken = new Set([...(planned.data ?? []).map((r) => r.date as string), ...((door.data ?? []) as { date: string }[]).map((r) => r.date)]);
     const fresh = dates.filter((d) => !taken.has(d));
     if (!fresh.length) return { ok: false, message: "Every one of those dates already has a night." };
-    const { error } = await sb.from("site_planned_events").insert(fresh.map((d) => ({ ...row, date: d })));
+    const { data: inserted, error } = await sb.from("site_planned_events").insert(fresh.map((d) => ({ ...row, date: d }))).select("id");
     if (error) return fail(error);
     const skipped = dates.length - fresh.length;
     const { data: released } = await sb.rpc("site_release_due_events");
     updateTag(SITE_TAG);
     return {
       ok: true,
+      // A single new night opens its page next, where it can be posted to Meetup and Facebook.
+      id: inserted?.length === 1 ? (inserted[0].id as string) : undefined,
       message:
         `Added ${fresh.length} night${fresh.length === 1 ? "" : "s"}` +
         (skipped ? `, skipped ${skipped} date${skipped === 1 ? "" : "s"} that already had one` : "") +
@@ -330,6 +333,23 @@ export async function deletePhoto(form: FormData) {
     .map((u) => decodeURIComponent(u.split(marker)[1]));
   if (paths.length) await sb.storage.from("site-media").remove(paths);
   updateTag(SITE_TAG);
+}
+
+/* ---------- Meetup link (from the post-to-Meetup helper) ---------- */
+
+export async function setMeetupLink(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const id = str(form, "id");
+  const raw = str(form, "meetup_url", 500);
+  const link = url(form, "meetup_url");
+  if (raw && !link) return { ok: false, message: "That doesn't look like a link." };
+  if (link && !/^https:\/\/(www\.)?meetup\.com\//i.test(link)) return { ok: false, message: "Paste the meetup.com event link." };
+  const { error } =
+    str(form, "kind") === "event"
+      ? await sb.from("site_event_notes").upsert({ event_id: id, meetup_url: link }, { onConflict: "event_id" })
+      : await sb.from("site_planned_events").update({ meetup_url: link }).eq("id", id);
+  if (error) return fail(error);
+  return done(link ? "Saved. The website's RSVP button now opens it." : "Removed.");
 }
 
 /* ---------- visitor photo submissions ---------- */

@@ -279,9 +279,13 @@ export function EventEditor({
 }) {
   const router = useRouter();
   const [state, action, pending] = useActionState<FormState, FormData>(savePlannedEvent, null);
+  const plannedId = planned?.id;
   useEffect(() => {
-    if (state?.ok) router.push(`/admin/events?msg=${encodeURIComponent(state.message)}`);
-  }, [state, router]);
+    if (!state?.ok) return;
+    const msg = encodeURIComponent(state.message);
+    // One new night: go to its page to post it on Meetup and Facebook. Otherwise back to the list.
+    router.push(state.id ? `/admin/events/plan/${state.id}?msg=${msg}` : plannedId ? `/admin/events/plan/${plannedId}?msg=${msg}` : `/admin/events?msg=${msg}`);
+  }, [state, router, plannedId]);
 
   const first = templates[0];
   const [nightType, setNightType] = useState(planned ? (planned.night_type ?? "") : (first?.id ?? ""));
@@ -490,9 +494,11 @@ export function EventEditor({
                 className="field leading-[1.5]"
               />
             </F>
-            <F label="Meetup link" hint="optional" className="mt-4">
-              <input type="url" name="meetup_url" value={meetup} onChange={(e) => setMeetup(e.target.value)} placeholder="https://www.meetup.com/…" className="field" />
-            </F>
+            {planned ? null : (
+              <F label="Meetup link" hint="optional" className="mt-4" help="Or post it to Meetup after saving; the next page helps with that.">
+                <input type="url" name="meetup_url" value={meetup} onChange={(e) => setMeetup(e.target.value)} placeholder="https://www.meetup.com/…" className="field" />
+              </F>
+            )}
             <div className="mt-5">
               <ToggleRow title="Show on the website" sub="Turn off to plan it quietly. It still goes to the door app 7 days out." on={onSite} onChange={setOnSite} />
             </div>
