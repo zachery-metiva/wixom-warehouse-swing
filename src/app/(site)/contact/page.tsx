@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 const HANDLE: Record<string, string> = {
   Meetup: "RSVP + ADDRESS →",
-  Instagram: "@WAREHOUSESWING →",
+  Instagram: "@WAREHOUSE_SWING →",
   Facebook: "WAREHOUSE SWING →",
   Discord: "JOIN THE SERVER →",
 };
