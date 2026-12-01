@@ -82,7 +82,6 @@ export function ImageUpload({
     if (!file) return;
     setErr("");
     if (!file.type.startsWith("image/")) return setErr("Choose an image file.");
-    if (file.size > 10 * 1024 * 1024) return setErr("Images must be under 10 MB.");
     setBusy(true);
     try {
       const id = crypto.randomUUID();
@@ -95,9 +94,12 @@ export function ImageUpload({
       if (error) throw error;
       setValue(sb.storage.from("site-media").getPublicUrl(path).data.publicUrl);
       if (keepOriginal) {
-        const oext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const fitted = await fitUnder(file, LIMIT);
+        const oext = fitted === file ? file.name.split(".").pop()?.toLowerCase() || "jpg" : "jpg";
         const opath = `${folder}/originals/${id}.${oext}`;
-        const up = await sb.storage.from("site-media").upload(opath, await file.arrayBuffer(), { contentType: file.type || "image/jpeg", cacheControl: "31536000" });
+        const up = await sb.storage
+          .from("site-media")
+          .upload(opath, await fitted.arrayBuffer(), { contentType: fitted === file ? file.type || "image/jpeg" : "image/jpeg", cacheControl: "31536000" });
         if (up.error) throw up.error;
         setOriginal(sb.storage.from("site-media").getPublicUrl(opath).data.publicUrl);
         const bm = await createImageBitmap(file).catch(() => null);
@@ -137,6 +139,29 @@ export function ImageUpload({
       {err ? <span className="font-mono text-[11px] text-[#ff8a63]">{err}</span> : null}
     </div>
   );
+}
+
+const LIMIT = 15 * 1024 * 1024;
+
+/** Keep a file as-is if it's within the limit; otherwise re-encode as a
+ *  high-quality JPEG, lowering quality and then size until it fits. */
+async function fitUnder(file: File, limit: number): Promise<Blob> {
+  if (file.size <= limit) return file;
+  const bm = await createImageBitmap(file).catch(() => null);
+  if (!bm) throw new Error("This photo is over 15 MB and couldn't be compressed in this browser.");
+  let scale = Math.min(1, Math.sqrt(16_000_000 / (bm.width * bm.height)));
+  let q = 0.92;
+  for (let i = 0; i < 12; i++) {
+    const c = document.createElement("canvas");
+    c.width = Math.round(bm.width * scale);
+    c.height = Math.round(bm.height * scale);
+    c.getContext("2d")?.drawImage(bm, 0, 0, c.width, c.height);
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", q));
+    if (b && b.size <= limit) return b;
+    if (q > 0.8) q -= 0.06;
+    else scale *= 0.85;
+  }
+  throw new Error("This photo is too large to compress under 15 MB.");
 }
 
 /** Resize large photos in the browser before upload (keeps storage and page weight down). */
