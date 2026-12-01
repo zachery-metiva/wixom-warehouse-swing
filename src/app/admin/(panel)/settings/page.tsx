@@ -62,6 +62,14 @@ export default async function SettingsAdmin() {
             <Field label="Facebook" name="facebook" type="url" defaultValue={s.links.facebook} />
             <Field label="Discord invite" name="discord" type="url" defaultValue={s.links.discord} />
             <Field label="Waiver (door app signing page)" name="waiver" type="url" defaultValue={s.links.waiver} hint="Shown on /links so dancers can sign before they arrive." />
+            <Area
+              label="Extra buttons on /links"
+              name="customLinks"
+              rows={4}
+              defaultValue={s.customLinks.map((l) => `${l.label} | ${l.url}`).join("\n")}
+              placeholder={"Workshop tickets | https://...\nSpotify playlist | https://..."}
+              hint="One per line: Label | https://link. They show in the MORE section, in this order."
+            />
           </Panel>
           <Panel>
             <div className="mb-4 font-mono text-[10px] tracking-[2px] text-blue">PRICING</div>

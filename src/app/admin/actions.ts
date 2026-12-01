@@ -323,6 +323,10 @@ export async function saveSettings(_prev: FormState, form: FormData): Promise<Fo
       discord: url(form, "discord") ?? "",
       waiver: url(form, "waiver") ?? "",
     },
+    customLinks: parsePairs(str(form, "customLinks", 4000), "label", "url")
+      .filter((l) => l.label && /^https?:\/\/\S+$/i.test(l.url))
+      .slice(0, 12)
+      .map((l) => ({ label: l.label.slice(0, 60), url: l.url.slice(0, 500) })),
   };
   const { error } = await sb.from("site_settings").upsert({ id: "default", data });
   return error ? fail(error) : done();

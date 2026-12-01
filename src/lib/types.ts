@@ -53,6 +53,8 @@ export type SiteSettings = {
   monthlyPass: { price: number; label: string; enabled: boolean };
   schedule: ScheduleItem[];
   links: { meetup: string; instagram: string; facebook: string; discord: string; waiver: string };
+  /** Extra buttons on the /links page, managed in admin Settings. */
+  customLinks: { label: string; url: string }[];
 };
 
 export type Pricing = { door: number; student: number | null };

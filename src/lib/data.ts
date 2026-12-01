@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     { time: "7:45-10:00", label: "Social Dance", blurb: "Open floor. Ask anyone to dance." },
   ],
   links: { meetup: "", instagram: "", facebook: "", discord: "", waiver: "" },
+  customLinks: [],
 };
 
 function warn(where: string, error: unknown) {
@@ -45,6 +46,7 @@ export async function getSettings(): Promise<SiteSettings> {
     links: { ...DEFAULT_SETTINGS.links, ...(stored.links ?? {}) },
     address: { ...DEFAULT_SETTINGS.address, ...(stored.address ?? {}) },
     schedule: stored.schedule?.length ? stored.schedule : DEFAULT_SETTINGS.schedule,
+    customLinks: Array.isArray(stored.customLinks) ? stored.customLinks : [],
   };
 }
 
