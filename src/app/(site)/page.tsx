@@ -92,7 +92,7 @@ export default async function Home() {
             <MonoLink href="/moves">BROWSE ALL MOVES →</MonoLink>
           </div>
           <p className="mb-7 max-w-[560px] text-[15px] text-body">
-            Step-by-step breakdowns, counts, and the fixes for every mistake we see on the floor, from your first sugar push to workshop-only aerials.
+            Step-by-step breakdowns, counts, and the fixes for every mistake we see on the floor, from your first sugar push to your first aerial.
           </p>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
             {featured.map((m) => (
