@@ -1,0 +1,488 @@
+"use server";
+
+import { refresh, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
+import { SITE_TAG } from "@/lib/data";
+import { DEFAULT_MEETUP } from "@/lib/meetup-defaults";
+import { todayIso } from "@/lib/dates";
+import { toGalleryWebp } from "@/lib/webp";
+import { serverClient } from "@/lib/supabase/server";
+import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
+
+export type FormState = { ok: boolean; message: string; id?: string } | null;
+
+const done = (message = "Saved. The live site is updated."): FormState => {
+  updateTag(SITE_TAG);
+  return { ok: true, message };
+};
+const fail = (error: { message: string } | null, fallback = "Could not save."): FormState => ({
+  ok: false,
+  message: error?.message ? `${fallback} ${error.message}` : fallback,
+});
+
+/* ---------- auth ---------- */
+
+export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await serverClient();
+  const { error } = await sb.auth.signInWithPassword({ email: str(form, "email", 254), password: String(form.get("password") ?? "") });
+  if (error) return { ok: false, message: "That email and password didn't match." };
+  // Same first-login step the door app runs: links the staff row to this login by email.
+  await sb.rpc("get_my_staff_profile");
+  const { data: ok } = await sb.rpc("site_is_editor");
+  if (!ok) {
+    await sb.auth.signOut();
+    return { ok: false, message: "This account isn't allowed to edit the website. Ask an owner to grant access." };
+  }
+  redirect("/admin");
+}
+
+export async function signOut() {
+  const sb = await serverClient();
+  await sb.auth.signOut();
+  redirect("/admin/login");
+}
+
+/* ---------- events ---------- */
+
+export async function saveEventNotes(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const level = str(form, "level");
+  const { error } = await sb.from("site_event_notes").upsert({
+    event_id: str(form, "event_id"),
+    topic: str(form, "topic", 120),
+    level: (LEVELS as readonly string[]).includes(level) ? level : "All levels",
+    description: str(form, "description", 2000),
+    ...(form.has("meetup_url") ? { meetup_url: url(form, "meetup_url") } : {}),
+    hidden: bool(form, "hidden"),
+  });
+  return error ? fail(error) : done();
+}
+
+export async function addClosure(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const date = str(form, "date", 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick a date." };
+  if (date < todayIso()) return { ok: false, message: "That date has already passed." };
+  const { error } = await sb.from("site_closures").upsert({ date, reason: str(form, "reason", 200) });
+  return error ? fail(error) : done("Night removed from the public calendar.");
+}
+
+export async function removeClosure(form: FormData) {
+  const sb = await requireEditor();
+  await sb.from("site_closures").delete().eq("date", str(form, "date", 10));
+  updateTag(SITE_TAG);
+}
+
+/* ---------- planned events (website-created nights) ---------- */
+
+function to12h(t: string, fallback: string) {
+  const m = t.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return fallback;
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+function weekdayDates(start: string, days: number[], until: string) {
+  const out: string[] = [];
+  const d = new Date(`${start}T12:00:00Z`);
+  const end = new Date(`${until}T12:00:00Z`);
+  while (d <= end && out.length < 100) {
+    if (days.includes(d.getUTCDay())) out.push(d.toISOString().slice(0, 10));
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out.length ? out : [start];
+}
+
+export async function savePlannedEvent(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const id = str(form, "id");
+  const date = str(form, "date", 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick a date." };
+  const name = str(form, "name", 120);
+  if (!name) return { ok: false, message: "Give the night a name." };
+  const level = str(form, "level");
+  const row = {
+    name,
+    night_type: str(form, "night_type", 40) || null,
+    doors_open: to12h(str(form, "doors_open", 5), "7:00 PM"),
+    lesson_start: to12h(str(form, "lesson_start", 5), ""),
+    social_start: to12h(str(form, "social_start", 5), "7:45 PM"),
+    lesson_teacher: str(form, "lesson_teacher", 200),
+    capacity: Math.max(1, Math.round(num(form, "capacity", 100))),
+    price_cents: Math.max(0, Math.round(num(form, "price", 10) * 100)),
+    topic: str(form, "topic", 120),
+    level: (LEVELS as readonly string[]).includes(level) ? level : "All levels",
+    description: str(form, "description", 2000),
+    hidden: bool(form, "hidden"),
+    enforce_capacity: bool(form, "enforce_capacity"),
+    // Only when the form has the field; the post-to-Meetup panel can also set it.
+    ...(form.has("meetup_url") ? { meetup_url: url(form, "meetup_url") } : {}),
+  };
+
+  if (id) {
+    const clash = await sb.from("site_planned_events").select("id").eq("date", date).neq("id", id).limit(1);
+    if (clash.data?.length) return { ok: false, message: "Another planned night is already on that date." };
+    const { data: updated, error } = await sb.from("site_planned_events").update({ ...row, date }).eq("id", id).select("id");
+    if (error) return fail(error);
+    if (!updated?.length) return { ok: false, message: "This night was already sent to the door app, so edit it there instead." };
+  } else {
+    // Recurring: every chosen weekday from the first date through "until" (100 max), like the door app.
+    const days = form
+      .getAll("days")
+      .map(Number)
+      .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    const until = str(form, "until", 10);
+    const dates = days.length && /^\d{4}-\d{2}-\d{2}$/.test(until) ? weekdayDates(date, days, until) : [date];
+    // Skip dates that already have a night, planned here or in the door app.
+    const [planned, door] = await Promise.all([
+      sb.from("site_planned_events").select("date").in("date", dates),
+      sb.rpc("site_admin_events", { p_from: dates[0], p_to: dates.at(-1)! }),
+    ]);
+    if (planned.error) return fail(planned.error);
+    const taken = new Set([...(planned.data ?? []).map((r) => r.date as string), ...((door.data ?? []) as { date: string }[]).map((r) => r.date)]);
+    const fresh = dates.filter((d) => !taken.has(d));
+    if (!fresh.length) return { ok: false, message: "Every one of those dates already has a night." };
+    const { data: inserted, error } = await sb.from("site_planned_events").insert(fresh.map((d) => ({ ...row, date: d }))).select("id");
+    if (error) return fail(error);
+    const skipped = dates.length - fresh.length;
+    const { data: released } = await sb.rpc("site_release_due_events");
+    updateTag(SITE_TAG);
+    return {
+      ok: true,
+      // A single new night opens its page next, where it can be posted to Meetup and Facebook.
+      id: inserted?.length === 1 ? (inserted[0].id as string) : undefined,
+      message:
+        `Added ${fresh.length} night${fresh.length === 1 ? "" : "s"}` +
+        (skipped ? `, skipped ${skipped} date${skipped === 1 ? "" : "s"} that already had one` : "") +
+        (released ? `. ${released} within a week went to the door app now.` : "."),
+    };
+  }
+  const { data: released } = await sb.rpc("site_release_due_events");
+  return done(released ? "Saved, and sent to the door app (it's within a week)." : "Saved. The live site is updated.");
+}
+
+export async function deletePlannedEvent(form: FormData) {
+  const sb = await requireEditor();
+  await sb.from("site_planned_events").delete().eq("id", str(form, "id"));
+  updateTag(SITE_TAG);
+  redirect(`/admin/events?msg=${encodeURIComponent("Night deleted.")}`);
+}
+
+/* ---------- moves ---------- */
+
+function slugify(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+export async function saveMove(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const id = str(form, "id");
+  const name = str(form, "name", 80);
+  if (!name) return { ok: false, message: "Give the move a name." };
+  const category = str(form, "category");
+  const difficulty = str(form, "difficulty");
+  if (!(CATEGORIES as readonly string[]).includes(category)) return { ok: false, message: "Pick a category." };
+  if (!(DIFFICULTIES as readonly string[]).includes(difficulty)) return { ok: false, message: "Pick a level." };
+
+  const row = {
+    name,
+    slug: slugify(str(form, "slug") || name),
+    category,
+    difficulty,
+    counts: Math.min(32, Math.max(1, Math.round(num(form, "counts", 6)))),
+    summary: str(form, "summary", 600),
+    steps: str(form, "steps", 6000)
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean),
+    count_rows: parsePairs(str(form, "count_rows", 3000), "c", "t"),
+    mistakes: parsePairs(str(form, "mistakes", 6000), "w", "f"),
+    video_url: url(form, "video_url"),
+    featured: bool(form, "featured"),
+    published: bool(form, "published"),
+    sort: Math.round(num(form, "sort", 0)),
+  };
+
+  const res = id ? await sb.from("site_moves").update(row).eq("id", id).select("id").single() : await sb.from("site_moves").insert(row).select("id").single();
+  if (res.error) return fail(res.error, res.error.code === "23505" ? "That URL slug is already used." : "Could not save.");
+  const moveId = res.data.id as string;
+
+  const prereqs = form.getAll("prereqs").map(String).filter((p) => p && p !== moveId);
+  const del = await sb.from("site_move_prereqs").delete().eq("move_id", moveId);
+  if (del.error) return fail(del.error);
+  if (prereqs.length) {
+    const ins = await sb.from("site_move_prereqs").insert(prereqs.map((p) => ({ move_id: moveId, prereq_id: p })));
+    if (ins.error) return fail(ins.error);
+  }
+  updateTag(SITE_TAG);
+  if (!id) redirect(`/admin/moves/${moveId}?created=1`);
+  return { ok: true, message: "Saved. The live site is updated." };
+}
+
+export async function deleteMove(form: FormData) {
+  const sb = await requireEditor();
+  await sb.from("site_moves").delete().eq("id", str(form, "id"));
+  updateTag(SITE_TAG);
+  redirect("/admin/moves");
+}
+
+/* ---------- FAQs ---------- */
+
+export async function saveFaq(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const id = str(form, "id");
+  const row = {
+    question: str(form, "question", 300),
+    answer: str(form, "answer", 3000),
+    sort: Math.round(num(form, "sort", 0)),
+    published: bool(form, "published"),
+  };
+  if (!row.question || !row.answer) return { ok: false, message: "Both a question and an answer are needed." };
+  const { error } = id ? await sb.from("site_faqs").update(row).eq("id", id) : await sb.from("site_faqs").insert(row);
+  return error ? fail(error) : done();
+}
+
+export async function deleteFaq(form: FormData) {
+  const sb = await requireEditor();
+  await sb.from("site_faqs").delete().eq("id", str(form, "id"));
+  updateTag(SITE_TAG);
+}
+
+/* ---------- instructors ---------- */
+
+export async function saveInstructor(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const id = str(form, "id");
+  const row = {
+    name: str(form, "name", 80),
+    role: str(form, "role", 80) || "Instructor",
+    bio: str(form, "bio", 1000),
+    headshot_url: url(form, "headshot_url"),
+    sort: Math.round(num(form, "sort", 0)),
+    active: bool(form, "active"),
+  };
+  if (!row.name) return { ok: false, message: "Name is required." };
+  const { error } = id ? await sb.from("site_instructors").update(row).eq("id", id) : await sb.from("site_instructors").insert(row);
+  return error ? fail(error) : done();
+}
+
+export async function deleteInstructor(form: FormData) {
+  const sb = await requireEditor();
+  await sb.from("site_instructors").delete().eq("id", str(form, "id"));
+  updateTag(SITE_TAG);
+}
+
+/* ---------- photos ---------- */
+
+export async function addPhoto(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const src = url(form, "url");
+  if (!src) return { ok: false, message: "Upload a photo first." };
+  let view = src;
+  let [w, h] = str(form, "url_dims", 20).split("x").map(Number);
+  const original = url(form, "url_original") ?? null;
+  const marker = "/storage/v1/object/public/site-media/";
+  if (original?.includes(marker)) {
+    // Make the viewing copy on the server (Safari can't encode WebP).
+    const res = await fetch(original);
+    if (res.ok) {
+      const out = await toGalleryWebp(await res.arrayBuffer());
+      const viewPath = `gallery/${crypto.randomUUID()}.webp`;
+      const up = await sb.storage.from("site-media").upload(viewPath, out.webp, { contentType: "image/webp", cacheControl: "31536000" });
+      if (!up.error) {
+        if (src.includes(marker)) await sb.storage.from("site-media").remove([decodeURIComponent(src.split(marker)[1])]);
+        view = sb.storage.from("site-media").getPublicUrl(viewPath).data.publicUrl;
+        w = out.width ?? w;
+        h = out.height ?? h;
+      }
+    }
+  }
+  const { error } = await sb.from("site_photos").insert({
+    url: view,
+    original_url: original,
+    width: w || null,
+    height: h || null,
+    caption: str(form, "caption", 200),
+    taken_on: str(form, "taken_on", 10) || null,
+    sort: Math.round(num(form, "sort", 0)),
+  });
+  return error ? fail(error) : done("Photo added.");
+}
+
+export async function savePhoto(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const { error } = await sb
+    .from("site_photos")
+    .update({ caption: str(form, "caption", 200), taken_on: str(form, "taken_on", 10) || null, sort: Math.round(num(form, "sort", 0)) })
+    .eq("id", str(form, "id"));
+  return error ? fail(error) : done();
+}
+
+export async function deletePhoto(form: FormData) {
+  const sb = await requireEditor();
+  const id = str(form, "id");
+  const { data } = await sb.from("site_photos").select("url, original_url").eq("id", id).maybeSingle();
+  await sb.from("site_photos").delete().eq("id", id);
+  const marker = "/storage/v1/object/public/site-media/";
+  const paths = [data?.url, data?.original_url]
+    .filter((u): u is string => !!u && u.includes(marker))
+    .map((u) => decodeURIComponent(u.split(marker)[1]));
+  if (paths.length) await sb.storage.from("site-media").remove(paths);
+  updateTag(SITE_TAG);
+}
+
+/* ---------- Meetup link (from the post-to-Meetup helper) ---------- */
+
+export async function setMeetupLink(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const id = str(form, "id");
+  const raw = str(form, "meetup_url", 500);
+  const link = url(form, "meetup_url");
+  if (raw && !link) return { ok: false, message: "That doesn't look like a link." };
+  if (link && !/^https:\/\/(www\.)?meetup\.com\//i.test(link)) return { ok: false, message: "Paste the meetup.com event link." };
+  const { error } =
+    str(form, "kind") === "event"
+      ? await sb.from("site_event_notes").upsert({ event_id: id, meetup_url: link }, { onConflict: "event_id" })
+      : await sb.from("site_planned_events").update({ meetup_url: link }).eq("id", id);
+  if (error) return fail(error);
+  return done(link ? "Saved. The website's RSVP button now opens it." : "Removed.");
+}
+
+/* ---------- visitor photo submissions ---------- */
+
+async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, id: string) {
+  const { data: sub, error } = await sb.from("site_photo_submissions").select("*").eq("id", id).maybeSingle();
+  if (error || !sub) throw new Error("Submission not found.");
+  const pid = crypto.randomUUID();
+  const media = sb.storage.from("site-media");
+  const queue = sb.storage.from("site-submissions");
+
+  // The original (full resolution) is the source; fall back to the preview if it's missing.
+  const srcPath = sub.original_path || sub.path;
+  const src = await queue.download(srcPath);
+  if (src.error) throw src.error;
+  const bytes = await src.data.arrayBuffer();
+  const { webp, width, height } = await toGalleryWebp(bytes);
+  const viewPath = `gallery/${pid}.webp`;
+  const up = await media.upload(viewPath, webp, { contentType: "image/webp", cacheControl: "31536000" });
+  if (up.error) throw up.error;
+
+  let originalUrl: string | null = null;
+  if (sub.original_path) {
+    const ext = (sub.original_path.split(".").pop() || "jpg").toLowerCase();
+    const opath = `gallery/originals/${pid}.${ext}`;
+    const up2 = await media.upload(opath, bytes, { contentType: src.data.type || "image/jpeg", cacheControl: "31536000" });
+    if (!up2.error) originalUrl = media.getPublicUrl(opath).data.publicUrl;
+  }
+
+  const ins = await sb.from("site_photos").insert({
+    url: media.getPublicUrl(viewPath).data.publicUrl,
+    original_url: originalUrl,
+    width: width ?? sub.width,
+    height: height ?? sub.height,
+    caption: sub.name ? `Photo by ${sub.name}` : "",
+    source: "submission",
+    sort: 0,
+  });
+  if (ins.error) throw ins.error;
+  await removeSubmission(sb, sub);
+}
+
+async function removeSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, sub: { id: string; path: string; original_path: string | null }) {
+  await sb.storage.from("site-submissions").remove([sub.path, sub.original_path].filter((p): p is string => !!p));
+  await sb.from("site_photo_submissions").delete().eq("id", sub.id);
+}
+
+export async function approveSubmissions(form: FormData) {
+  const sb = await requireEditor();
+  const ids = form.getAll("id").map(String);
+  // Four at a time keeps a big "approve all" well inside the time limit.
+  for (let i = 0; i < ids.length; i += 4) {
+    await Promise.all(ids.slice(i, i + 4).map((id) => publishSubmission(sb, id).catch((e) => console.error("[approve]", id, e))));
+  }
+  updateTag(SITE_TAG);
+}
+
+export async function rejectSubmissions(form: FormData) {
+  const sb = await requireEditor();
+  const ids = form.getAll("id").map(String);
+  const { data } = await sb.from("site_photo_submissions").select("id, path, original_path").in("id", ids);
+  for (const sub of data ?? []) await removeSubmission(sb, sub);
+  refresh(); // re-render the review queue right away
+}
+
+/* ---------- settings ---------- */
+
+export async function saveSettings(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const schedule = str(form, "schedule", 2000)
+    .split("\n")
+    .map((l) => l.split("|").map((p) => p.trim()))
+    .filter((p) => p[0] && p[1])
+    .map(([time, label, blurb = ""]) => ({ time, label, blurb }));
+  const data = {
+    tagline: str(form, "tagline", 400),
+    firstTimerStrip: bool(form, "firstTimerStrip"),
+    email: str(form, "email", 254),
+    locationName: str(form, "locationName", 80),
+    locationNote: str(form, "locationNote", 400),
+    mapUrl: url(form, "mapUrl") ?? "",
+    address: {
+      street: str(form, "street", 120),
+      suite: str(form, "suite", 60),
+      city: str(form, "city", 60) || "Wixom",
+      state: str(form, "state", 20) || "MI",
+      zip: str(form, "zip", 10),
+    },
+    monthlyPass: { enabled: bool(form, "passEnabled"), price: num(form, "passPrice", 32), label: str(form, "passLabel", 40) || "/ 4 TUESDAYS" },
+    schedule,
+    links: {
+      meetup: url(form, "meetup") ?? "",
+      instagram: url(form, "instagram") ?? "",
+      facebook: url(form, "facebook") ?? "",
+      discord: url(form, "discord") ?? "",
+      waiver: url(form, "waiver") ?? "",
+    },
+    meetup: {
+      titleLesson: str(form, "mu_titleLesson", 80) || DEFAULT_MEETUP.titleLesson,
+      titleNoLesson: str(form, "mu_titleNoLesson", 80) || DEFAULT_MEETUP.titleNoLesson,
+      lessonHeading: str(form, "mu_lessonHeading", 80) || DEFAULT_MEETUP.lessonHeading,
+      lessonText: str(form, "mu_lessonText", 500),
+      beginnerHeading: str(form, "mu_beginnerHeading", 80),
+      beginnerText: str(form, "mu_beginnerText", 500),
+      additionalInfo: str(form, "mu_additionalInfo", 2000),
+    },
+    customLinks: parsePairs(str(form, "customLinks", 4000), "label", "url")
+      .filter((l) => l.label && /^https?:\/\/\S+$/i.test(l.url))
+      .slice(0, 12)
+      .map((l) => ({ label: l.label.slice(0, 60), url: l.url.slice(0, 500) })),
+  };
+  const { error } = await sb.from("site_settings").upsert({ id: "default", data });
+  return error ? fail(error) : done();
+}
+
+/* ---------- waiver (shared with the door app) ---------- */
+
+export async function publishWaiver(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const bodies = Object.fromEntries(["risk", "release", "media", "conduct", "ack"].map((k) => [k, str(form, k, 6000)]));
+  const { data, error } = await sb.rpc("site_publish_waiver", { p_bodies: bodies });
+  if (error) return fail(error, "Could not publish.");
+  updateTag("waiver");
+  return { ok: true, message: `Published version ${data}. The door app and the website now use it for new signatures.` };
+}
+
+/* ---------- subscribers ---------- */
+
+export async function setSubscriberStatus(form: FormData) {
+  const sb = await requireEditor();
+  const status = str(form, "status");
+  if (!["active", "unsubscribed", "bounced"].includes(status)) return;
+  await sb.from("site_subscribers").update({ status }).eq("id", str(form, "id"));
+  refresh();
+}
