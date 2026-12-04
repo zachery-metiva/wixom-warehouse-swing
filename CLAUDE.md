@@ -119,7 +119,7 @@ The Supabase security advisor's warnings about public `site_*` functions are exp
      price, capacity, enforce_capacity, teachers, night type and the night type's studio split, plus
      `site_event_notes`. Nights arrive **not live** (`is_active = false`) because the kiosk always follows the newest
      live night. Once released, the door app owns times, price and check-ins.
-  3. `site_auto_live_tonight` (hourly) switches a released night live on its own date from **3 PM Detroit**, once,
+  3. `site_auto_live_tonight` (hourly) switches a released night live on its own date from **6 PM Detroit** (3 PM until 2026-12-04), once,
      unless another night for that date is already live. Logged in `audit_log` as "Website (auto-live)".
   - Regular Tuesdays appear on the public calendar even with nothing planned; closures remove them.
 - **Night types** come from the door app's `venue_settings.data.eventDefaults`.
@@ -164,7 +164,6 @@ The Supabase security advisor's warnings about public `site_*` functions are exp
 - Merge PR #3 (admin password reset + auto-live migration file) and add the Redirect URL above in Supabase.
 - Door app venue settings still say suite "Studio B2" and ZIP 94607; owner to decide whether to update to Unit B2 / 48393.
 - Copy to confirm with the owner: About page story, 7:00 advanced lesson, "door with the blue light", 7:20 arrival.
-- Event editor text still says nights arrive "not live" and staff start them; update to mention auto-live at 3 PM.
 - Instructor bios/photos, move videos, door app waiver signing link (Settings) still to add.
 - Newsletter sending isn't built; export subscribers as CSV from admin.
 - Door app migration file for the `set_active_event` fix is not yet committed in the door app repo.
