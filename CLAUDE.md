@@ -177,6 +177,6 @@ The Supabase security advisor's warnings about public `site_*` functions are exp
 - Door app venue settings still say suite "Studio B2" and ZIP 94607; owner to decide whether to update to Unit B2 / 48393.
 - Copy to confirm with the owner: About page story, 7:00 advanced lesson, "door with the blue light", 7:20 arrival.
 - Instructor bios/photos, move videos, door app waiver signing link (Settings) still to add.
-- Newsletter: apply `20261204130000_site_newsletter.sql`, deploy `site-newsletter`, send a test. Bounce tracking via a
+- Newsletter: apply `20261204130500_site_newsletter.sql`, deploy `site-newsletter`, send a test. Bounce tracking via a
   Resend webhook is a possible follow-up.
 - Door app migration file for the `set_active_event` fix is not yet committed in the door app repo.
