@@ -31,7 +31,7 @@ export default async function FaqPage() {
   ].filter((t): t is NonNullable<typeof t> => Boolean(t));
 
   return (
-    <div className="wrap pt-12 pb-[72px]">
+    <div className="wrap fold-one pt-12 pb-[72px]">
       <PageHeader eyebrow="NEW HERE?" hi="START HERE.">
         FIRST TUESDAY?
       </PageHeader>

@@ -218,16 +218,16 @@ export function PhotoSubmit() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block font-mono text-[12px] tracking-[1.5px] text-muted">YOUR NAME (FOR PHOTO CREDIT, OPTIONAL)</span>
-              <input name="name" maxLength={80} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-sm text-white focus:border-blue focus:outline-none" />
+              <input name="name" maxLength={80} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-base text-white focus:border-blue focus:outline-none" />
             </label>
             <label className="block">
               <span className="mb-1 block font-mono text-[12px] tracking-[1.5px] text-muted">EMAIL (OPTIONAL, NEVER SHOWN)</span>
-              <input name="email" type="email" maxLength={254} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-sm text-white focus:border-blue focus:outline-none" />
+              <input name="email" type="email" maxLength={254} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-base text-white focus:border-blue focus:outline-none" />
             </label>
           </div>
           <label className="mt-3 block">
             <span className="mb-1 block font-mono text-[12px] tracking-[1.5px] text-muted">WHICH NIGHT / ANYTHING WE SHOULD KNOW (OPTIONAL)</span>
-            <input name="note" maxLength={500} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-sm text-white focus:border-blue focus:outline-none" />
+            <input name="note" maxLength={500} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-base text-white focus:border-blue focus:outline-none" />
           </label>
           <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
           <label className="mt-4 flex items-start gap-2.5 text-[13px] leading-[1.5] text-body">
@@ -241,8 +241,8 @@ export function PhotoSubmit() {
               {busy ? progress || "UPLOADING…" : `SEND ${picks.length} PHOTO${picks.length > 1 ? "S" : ""}`}
             </button>
             {!busy ? (
-              <button type="button" onClick={() => (clear(), setErr(""))} className="cursor-pointer font-mono text-[12px] text-muted hover:text-white">
-                CANCEL
+              <button type="button" onClick={() => (clear(), setErr(""))} className="min-h-11 cursor-pointer px-1 text-[14px] font-semibold text-body hover:text-white">
+                Cancel
               </button>
             ) : (
               <span className="font-mono text-[12px] text-muted">Keep this page open until it finishes.</span>

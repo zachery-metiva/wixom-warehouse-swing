@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fmt12, MONTHS, parseIso, shortLabel, WEEKDAYS } from "@/lib/dates";
-import type { ScheduleItem, SiteEvent } from "@/lib/types";
+import type { SiteEvent } from "@/lib/types";
 import { AddToCalendar } from "./AddToCalendar";
 
 const DOWS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -12,14 +12,11 @@ export function CalendarView({
   today,
   events,
   meetupFallback,
-  schedule,
 }: {
   today: string;
   events: SiteEvent[];
   meetupFallback: string;
-  schedule: ScheduleItem[];
 }) {
-  const isWeekly = (ev: SiteEvent) => ev.name === "Weekly Lessons + Social";
   const t = parseIso(today);
   const [ym, setYm] = useState({ y: t.getUTCFullYear(), m: t.getUTCMonth() });
   const [view, setView] = useState<"grid" | "list" | null>(null);
@@ -83,7 +80,8 @@ export function CalendarView({
             ›
           </button>
         </div>
-        <div className="flex border border-line-strong" role="group" aria-label="Calendar view">
+        {/* Phones always get the list; the grid is too small to read there. */}
+        <div className="hidden border border-line-strong min-[700px]:flex" role="group" aria-label="Calendar view">
           <button type="button" className={`${btn} ${gridOn}`} aria-pressed={view === "grid"} onClick={() => setView("grid")}>
             GRID
           </button>
@@ -154,22 +152,17 @@ export function CalendarView({
                 <div>
                   <div className="text-[19px] font-bold text-white">{ev.topic ? `${ev.name}: ${ev.topic}` : ev.name}</div>
                   {ev.description ? <p className="mt-1.5 text-sm text-body">{ev.description}</p> : null}
+                  {/* One time line per night: the lesson breakdown lives once, in the sidebar. */}
                   <div className="mt-2 font-mono text-xs leading-[1.8] text-body uppercase">
-                    {isWeekly(ev)
-                      ? schedule.map((it) => (
-                          <div key={it.label}>
-                            {it.time} {it.label}
-                          </div>
-                        ))
-                      : `${fmt12(ev.start)} to ${fmt12(ev.end)}`}
+                    {fmt12(ev.start)} to {fmt12(ev.end)}
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2.5">
                     <span className="font-mono text-[12px] text-muted">
                       THE WAREHOUSE · WIXOM, MI{ev.teachers ? ` · ${ev.teachers.toUpperCase()}` : ""}
                     </span>
                     {rsvp && !past ? (
-                      <a href={rsvp} target="_blank" rel="noopener noreferrer" className="tap font-mono text-[13px] text-blue hover:text-blue-hover">
-                        RSVP ON MEETUP →
+                      <a href={rsvp} target="_blank" rel="noopener noreferrer" className="tap text-[14px] font-semibold text-blue hover:text-blue-hover">
+                        RSVP on Meetup →
                       </a>
                     ) : null}
                     {!past ? <AddToCalendar ev={ev} compact /> : null}

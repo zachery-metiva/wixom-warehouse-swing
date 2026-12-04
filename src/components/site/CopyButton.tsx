@@ -16,10 +16,10 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
           // Clipboard blocked: nothing to do, the address is visible on the page.
         }
       }}
-      className="min-h-11 cursor-pointer px-2 font-mono text-[13px] tracking-[1px] text-muted hover:text-blue"
+      className="min-h-11 cursor-pointer px-2 text-[14px] font-semibold text-body hover:text-blue"
       aria-live="polite"
     >
-      {done ? "✓ COPIED" : label}
+      {done ? "✓ Copied" : label}
     </button>
   );
 }

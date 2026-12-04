@@ -15,7 +15,7 @@
   --ws-text-hi: #ffffff;
   --ws-text-body-strong: #d5d8de;
   --ws-text-body: #a9adb6;
-  --ws-text-muted: #6f737d;
+  --ws-text-muted: #848892;
   --ws-text-faint: #4c505a;
   --ws-level-beginner: #2eb6f5;
   --ws-level-intermediate: #f5a92e;
@@ -55,6 +55,12 @@
     background: var(--ws-bg-0);
     color: var(--ws-text-body);
     font-family: var(--font-space), system-ui, sans-serif;
+  }
+
+  /* Never let a stray pixel make the page scroll sideways on a phone (clip keeps the sticky nav working). */
+  html,
+  body {
+    overflow-x: clip;
   }
 
   ::selection {
@@ -119,7 +125,8 @@
   padding: 12px 14px;
   color: #fff;
   border-radius: 0;
-  font-size: 15px;
+  /* 16px stops iPhones zooming the page when a field gets focus. */
+  font-size: 16px;
   &:focus {
     outline: none;
     border-color: var(--ws-blue);
@@ -146,5 +153,23 @@
     grid-template-columns: calc(env(viewport-segment-right 0 0) - 2 * var(--fold-pad)) minmax(0, 1fr) !important;
     column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--fold-pad)) !important;
     align-items: start;
+  }
+
+  /* Single-column pages keep to the left screen. */
+  .fold-one {
+    margin-inline: 0 !important;
+    max-width: env(viewport-segment-right 0 0) !important;
+  }
+
+  /* The nav switches to the menu button, and the menu opens on the left screen. */
+  .fold-hide {
+    display: none !important;
+  }
+  .fold-show {
+    display: flex !important;
+  }
+  .fold-menu {
+    right: auto !important;
+    width: env(viewport-segment-right 0 0);
   }
 }

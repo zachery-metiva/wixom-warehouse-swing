@@ -72,8 +72,8 @@ async function MoveDetail({ slug }: { slug: string }) {
 
   return (
     <div className="wrap pt-10 pb-[72px]">
-      <Link href="/moves" className="font-mono text-xs tracking-[1px] text-muted hover:text-blue">
-        ← ALL MOVES
+      <Link href="/moves" className="tap text-[14px] font-semibold text-body hover:text-blue">
+        ← All moves
       </Link>
 
       <div className="mt-[18px] flex flex-wrap items-end justify-between gap-5">

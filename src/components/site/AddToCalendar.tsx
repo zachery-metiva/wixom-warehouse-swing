@@ -12,11 +12,11 @@ export function AddToCalendar({ ev, compact = false }: { ev: SiteEvent; compact?
   return (
     <details className="group relative inline-block max-[519px]:basis-full">
       <summary
-        className={`inline-flex min-h-11 cursor-pointer list-none items-center font-mono text-[13px] tracking-[1px] text-blue select-none hover:text-blue-hover [&::-webkit-details-marker]:hidden ${
+        className={`inline-flex min-h-11 cursor-pointer list-none items-center text-[14px] font-semibold text-blue select-none hover:text-blue-hover [&::-webkit-details-marker]:hidden ${
           compact ? "" : "border border-blue px-3.5"
         }`}
       >
-        + ADD TO CALENDAR
+        + Add to calendar
       </summary>
       {/* Phones: the choices open in place, below the button. Wider screens: a small dropdown. */}
       <div

@@ -86,11 +86,11 @@ export function PhotoGallery({ photos }: { photos: Photo[] }) {
               <a
                 href={downloadHref(cur)}
                 download
-                className="bg-blue px-3.5 py-2 font-mono text-[12px] font-bold tracking-[1px] text-ink hover:bg-blue-hover"
+                className="inline-flex min-h-11 items-center bg-blue px-4 text-[14px] font-bold text-ink hover:bg-blue-hover"
               >
-                ↓ DOWNLOAD{cur.width && cur.height ? ` · ${cur.width}×${cur.height}` : ""}
+                ↓ Download{cur.width && cur.height ? ` · ${cur.width}×${cur.height}` : ""}
               </a>
-              <button type="button" onClick={close} className="cursor-pointer border border-line-strong px-3 py-2 font-mono text-[12px] text-white hover:border-blue" aria-label="Close">
+              <button type="button" onClick={close} className="flex h-11 w-11 cursor-pointer items-center justify-center border border-line-strong text-[15px] text-white hover:border-blue" aria-label="Close">
                 ✕
               </button>
             </div>

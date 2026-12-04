@@ -21,7 +21,7 @@ export default async function CalendarPage() {
 
       <div className="fold-split mt-9 flex flex-wrap items-start gap-7">
         <div className="min-w-0 flex-[1_1_620px]">
-          <CalendarView today={today} events={events} meetupFallback={settings.links.meetup} schedule={settings.schedule} />
+          <CalendarView today={today} events={events} meetupFallback={settings.links.meetup} />
         </div>
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col min-[980px]:flex-[0_1_320px] gap-4">
@@ -52,9 +52,9 @@ export default async function CalendarPage() {
               href={venue(settings).google}
               target="_blank"
               rel="noopener noreferrer"
-              className="tap mt-3 inline-block font-mono text-[13px] tracking-[1px] text-blue hover:text-blue-hover"
+              className="tap mt-3 inline-block text-[15px] font-semibold text-blue hover:text-blue-hover"
             >
-              GET DIRECTIONS ↗
+              Get directions ↗
             </a>
           </div>
           <SubscribeCalendar />

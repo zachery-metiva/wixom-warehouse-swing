@@ -18,6 +18,16 @@ export function Location({ settings, compact = false }: { settings: SiteSettings
           // Darken Google's light map so it sits inside the Night Shift palette.
           style={{ filter: "invert(92%) hue-rotate(180deg) saturate(.6) brightness(.95) contrast(.9)" }}
         />
+        {/* Phones: the map is a picture that opens Maps, so swiping scrolls the page instead of the map. */}
+        <a
+          href={v.google}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${settings.locationName} in Google Maps`}
+          className="absolute inset-0 flex items-end justify-end p-3 md:hidden"
+        >
+          <span className="bg-ink/90 px-3 py-2 text-[13px] font-semibold text-white">Tap to open in Maps ↗</span>
+        </a>
       </div>
       <div className="flex flex-col p-[clamp(22px,3vw,32px)]">
         <div className="eyebrow">FIND US</div>
@@ -48,7 +58,7 @@ export function Location({ settings, compact = false }: { settings: SiteSettings
           >
             APPLE MAPS ↗
           </a>
-          <CopyButton text={v.full} label="COPY ADDRESS" />
+          <CopyButton text={v.full} label="Copy address" />
         </div>
       </div>
     </div>

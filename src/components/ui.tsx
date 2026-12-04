@@ -63,8 +63,9 @@ export function PageHeader({ eyebrow, children, hi, lead }: { eyebrow: string; c
   );
 }
 
+/** Small text link for actions ("Full calendar →"): sentence case, easy to read and tap. */
 export function MonoLink({ className = "", ...rest }: ComponentProps<typeof Link>) {
-  return <Link className={`tap font-mono text-[13px] tracking-[1px] text-blue hover:text-blue-hover ${className}`} {...rest} />;
+  return <Link className={`tap text-[15px] font-semibold text-blue hover:text-blue-hover ${className}`} {...rest} />;
 }
 
 export function Tag({ children, color }: { children: ReactNode; color?: string }) {

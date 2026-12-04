@@ -12,7 +12,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`cursor-pointer border px-3.5 py-2 font-mono text-[12px] tracking-[1px] uppercase select-none hover:border-blue ${
+      className={`min-h-10 shrink-0 cursor-pointer border px-3.5 text-[14px] font-semibold select-none hover:border-blue ${
         active ? "border-blue bg-blue text-ink" : "border-line-strong text-body"
       }`}
     >
@@ -20,6 +20,10 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     </button>
   );
 }
+
+const ROW =
+  "-mx-[clamp(20px,4vw,40px)] flex items-center gap-2 overflow-x-auto px-[clamp(20px,4vw,40px)] [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0";
+const ROW_LABEL = "mr-0.5 w-[76px] shrink-0 font-mono text-[12px] tracking-[2px] text-muted sm:w-auto";
 
 export function MoveVault({ moves }: { moves: Card[] }) {
   const [q, setQ] = useState("");
@@ -49,21 +53,22 @@ export function MoveVault({ moves }: { moves: Card[] }) {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="SEARCH THE VAULT…"
-        className="mt-8 w-full border border-line-strong bg-card px-[18px] py-4 font-mono text-sm tracking-[1px] text-white focus:border-blue focus:outline-none"
+        placeholder="Search the vault…"
+        className="mt-8 w-full border border-line-strong bg-card px-[18px] py-4 text-base text-white focus:border-blue focus:outline-none"
       />
 
-      <div className="mt-[18px] flex flex-wrap gap-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-0.5 font-mono text-[12px] tracking-[2px] text-muted">CATEGORY</span>
+      {/* Phones: each filter is one row that scrolls sideways. Wider screens: rows wrap. */}
+      <div className="mt-[18px] flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
+        <div className={ROW}>
+          <span className={ROW_LABEL}>CATEGORY</span>
           {["All", ...CATEGORIES].map((c) => (
             <Chip key={c} active={cat === c} onClick={() => setCat(c)}>
               {c}
             </Chip>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-0.5 font-mono text-[12px] tracking-[2px] text-muted">LEVEL</span>
+        <div className={ROW}>
+          <span className={ROW_LABEL}>LEVEL</span>
           {["All", ...DIFFICULTIES].map((d) => (
             <Chip key={d} active={diff === d} onClick={() => setDiff(d)}>
               {d}
@@ -92,9 +97,9 @@ export function MoveVault({ moves }: { moves: Card[] }) {
               setCat("All");
               setDiff("All");
             }}
-            className="mt-3.5 inline-block cursor-pointer border border-blue px-4 py-[9px] font-mono text-xs text-blue hover:bg-blue/10"
+            className="mt-3.5 inline-block cursor-pointer border border-blue px-4 py-[9px] text-[14px] font-semibold text-blue hover:bg-blue/10"
           >
-            CLEAR SEARCH + FILTERS
+            Clear search and filters
           </button>
         </div>
       )}
