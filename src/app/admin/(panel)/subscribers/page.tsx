@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { setSubscriberStatus } from "@/app/admin/actions";
 import { AdminTitle } from "@/components/admin/fields";
 import { requireEditor } from "@/lib/admin";
@@ -25,8 +26,11 @@ export default async function SubscribersAdmin() {
         SUBSCRIBERS
       </AdminTitle>
       <p className="mb-6 max-w-[720px] text-sm text-body">
-        Signups from the &quot;Weekly Rundown&quot; forms on the site. Sending the newsletter from here is the next build phase; for now, export the list
-        to your email tool.
+        Signups from the &quot;Weekly Rundown&quot; forms on the site. Send them email from{" "}
+        <Link href="/admin/newsletter" className="text-blue hover:underline">
+          Newsletter
+        </Link>
+        . People who use the unsubscribe link in an email show as unsubscribed here, and the signup forms won&apos;t add them back.
       </p>
       <div className="overflow-x-auto border border-line">
         <table className="w-full min-w-[620px] border-collapse text-sm">

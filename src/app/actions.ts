@@ -22,3 +22,22 @@ export async function subscribe(_prev: SubscribeState, form: FormData): Promise<
   }
   return { ok: true, message: "You're on the list. See you Tuesday." };
 }
+
+export type SubscriptionState = { ok: boolean; on: boolean; message: string } | null;
+
+const TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Unsubscribe (or undo it) from the personal link in a newsletter. */
+export async function setSubscription(_prev: SubscriptionState, form: FormData): Promise<SubscriptionState> {
+  const token = String(form.get("t") ?? "");
+  const on = form.get("on") === "1";
+  if (!TOKEN.test(token)) return { ok: false, on: !on, message: "This link isn't valid. Email us and we'll take care of it." };
+  const { data, error } = await publicClient().rpc("site_set_subscription", { p_token: token, p_on: on });
+  if (error || !data) {
+    if (error) console.error("[unsubscribe]", error);
+    return { ok: false, on: !on, message: "Something went wrong. Try again, or email us and we'll take care of it." };
+  }
+  return on
+    ? { ok: true, on: true, message: "Welcome back. You'll get the Weekly Rundown again." }
+    : { ok: true, on: false, message: "Done. You won't get the Weekly Rundown anymore." };
+}
