@@ -91,13 +91,18 @@ reads can fail with "Resource deadlock avoided" until the file is downloaded, an
 **Website tables:** `site_settings` (one row `default`, JSON: tagline, email, address, schedule, links, customLinks,
 monthlyPass, meetup defaults), `site_moves`, `site_move_prereqs`, `site_faqs`, `site_instructors`, `site_photos`,
 `site_photo_submissions`, `site_upload_batches`, `site_auth_failures`, `site_event_notes` (topic/level/description/Meetup link/hidden per door event),
-`site_planned_events`, `site_closures` (skipped Tuesdays), `site_subscribers`.
+`site_planned_events`, `site_closures` (skipped Tuesdays), `site_subscribers` (with a personal `unsub_token`),
+`site_newsletters`, `site_newsletter_sends` (one row per recipient per newsletter).
 
 **Website functions:** `site_is_editor()` (wraps the door app's `staff_can('editWebsite')`; used by public read
 policies, so it must stay executable by `anon`), `site_public_events`, `site_public_pricing`, `site_public_waiver`,
 `site_subscribe`, `site_open_upload_batch`, `site_submit_photos`, `site_auth_allowed`/`site_auth_failed` (public; `site_can_upload` backs the upload storage policy); `site_admin_events`, `site_admin_events_post`, `site_admin_waiver`,
 `site_event_templates`, `site_publish_waiver`, `site_abandoned_uploads` (editors); `site_release_due_events`, `site_auto_live_tonight` (cron);
-`site_today()` (Detroit date).
+`site_today()` (Detroit date); `site_unsubscribe_lookup`, `site_set_subscription` (public, by unsubscribe token).
+
+**Edge Function:** `site-newsletter` (`supabase/functions/`, Deno, deploy with verify_jwt off; it checks
+`site_is_editor` itself). Uses the door app's `RESEND_API_KEY`; optional `NEWSLETTER_FROM`, `NEWSLETTER_REPLY_TO`,
+`SITE_URL`. Excluded from the Next type check and lint.
 
 **Storage:** `site-media` (public, 15 MB/file, editor uploads) and `site-submissions` (private, visitor uploads
 land in `incoming/<batch>/`, editors review).
@@ -157,6 +162,13 @@ The Supabase security advisor's warnings about public `site_*` functions are exp
   fallback copy). Payment at the door: cash, Venmo or card.
 - **Instructors:** first names only, in order Grant (Owner, Instructor), Rhythm and Zack (Organizer, Instructor),
   Austin, Cierra, Mack. Bios and photos still to come.
+- **Newsletter:** Admin > Newsletter writes "The Weekly Rundown": live preview, optional next 4 nights from the
+  calendar, test send to yourself, then send to all active subscribers. The website renders the HTML
+  (`src/lib/newsletter.ts`) into `site_newsletters.html` with an `{{unsubscribe_url}}` placeholder; the Edge Function
+  sends 100 per Resend batch call, records every recipient first (no double sends on resume), and stops after
+  ~110 s so the admin action calls it again. Every email has a personal `/unsubscribe?t=` link plus one-click
+  `List-Unsubscribe` headers (`/unsubscribe/one-click`, POST only). Unsubscribed people are never re-added by the
+  signup forms. Bounces are not tracked yet (would need a Resend webhook).
 - Times: always format and compare in America/Detroit (`src/lib/dates.ts`, `site_today()`).
 
 ## Open items
@@ -165,5 +177,6 @@ The Supabase security advisor's warnings about public `site_*` functions are exp
 - Door app venue settings still say suite "Studio B2" and ZIP 94607; owner to decide whether to update to Unit B2 / 48393.
 - Copy to confirm with the owner: About page story, 7:00 advanced lesson, "door with the blue light", 7:20 arrival.
 - Instructor bios/photos, move videos, door app waiver signing link (Settings) still to add.
-- Newsletter sending isn't built; export subscribers as CSV from admin.
+- Newsletter: apply `20261204130000_site_newsletter.sql`, deploy `site-newsletter`, send a test. Bounce tracking via a
+  Resend webhook is a possible follow-up.
 - Door app migration file for the `set_active_event` fix is not yet committed in the door app repo.
