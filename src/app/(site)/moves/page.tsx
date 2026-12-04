@@ -12,7 +12,7 @@ export default async function MovesPage() {
   "use cache";
   const moves = (await getMoves()).filter((m) => m.published);
   return (
-    <div className="wrap pt-12 pb-[72px]">
+    <div className="wrap fold-one pt-12 pb-[72px]">
       <PageHeader
         eyebrow="THE REPERTOIRE"
         lead="Every move we teach on Tuesdays, with steps, counts, prerequisites, and the mistakes everyone makes (and how to fix them)."

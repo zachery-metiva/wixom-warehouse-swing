@@ -8,10 +8,11 @@ export const metadata: Metadata = {
   description: "Warehouse Swing is a modern swing community in Wixom, Michigan. Meet the instructors and learn what modern swing is.",
 };
 
-function Placeholder({ label }: { label: string }) {
+/** Until an instructor has a headshot: their initial, big, on the hatch pattern. */
+function Monogram({ name }: { name: string }) {
   return (
-    <div className="hatch flex h-full w-full items-center justify-center px-3 text-center">
-      <span className="font-mono text-[12px] tracking-[1px] text-muted">{label}</span>
+    <div aria-hidden className="hatch flex h-full w-full items-center justify-center">
+      <span className="font-display text-[clamp(56px,10vw,96px)] leading-none text-blue">{name.trim().charAt(0).toUpperCase()}</span>
     </div>
   );
 }
@@ -26,7 +27,7 @@ export default async function AboutPage() {
       <div className="wrap pt-12 pb-16">
         <div className="eyebrow">WHO WE ARE</div>
         <div className="fold-split mt-2 flex flex-wrap items-start gap-12">
-          <div className="min-w-0 flex-[1_1_460px]">
+          <div className="min-w-0 max-w-[760px] flex-[1_1_460px]">
             <Heading as="h1" hi="WIXOM" className="text-[clamp(48px,6vw,72px)] leading-none">
               BUILT IN
             </Heading>
@@ -39,13 +40,12 @@ export default async function AboutPage() {
               and you&apos;ll know half the room by name.
             </p>
           </div>
-          <div className="relative h-[340px] min-w-0 flex-[1_1_380px] border border-line">
-            {hero ? (
+          {/* No photo yet: leave the box out instead of showing a placeholder. */}
+          {hero ? (
+            <div className="relative h-[340px] min-w-0 flex-[1_1_380px] border border-line">
               <Image src={hero.url} alt={hero.caption || "Dancers at Warehouse Swing"} fill sizes="(max-width: 900px) 100vw, 600px" className="object-cover" />
-            ) : (
-              <Placeholder label="PHOTO OF THE FLOOR COMING SOON" />
-            )}
-          </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -73,7 +73,7 @@ export default async function AboutPage() {
                   {t.headshot_url ? (
                     <Image src={t.headshot_url} alt={t.name} fill sizes="(max-width: 1024px) 50vw, 400px" className="object-cover" />
                   ) : (
-                    <Placeholder label="PHOTO COMING SOON" />
+                    <Monogram name={t.name} />
                   )}
                 </div>
                 <div className="px-3.5 py-3.5 sm:px-5 sm:py-[18px]">

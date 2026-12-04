@@ -37,7 +37,8 @@ export default async function Home() {
             </ButtonLink>
           </div>
         </div>
-        <div className="flex min-w-0 flex-[1_1_340px] items-center justify-center">
+        {/* Phones skip the logo card so the schedule and events come sooner. */}
+        <div className="hidden min-w-0 flex-[1_1_340px] items-center justify-center sm:flex">
           <Image
             src="/logo.png"
             alt="Warehouse Swing logo"
@@ -72,7 +73,7 @@ export default async function Home() {
           <Heading hi="EVENTS" className="text-[clamp(38px,4.5vw,48px)]">
             UPCOMING
           </Heading>
-          <MonoLink href="/calendar">FULL CALENDAR →</MonoLink>
+          <MonoLink href="/calendar">Full calendar →</MonoLink>
         </div>
         <div className="flex flex-col border-b border-line">
           {events.map((ev) => (
@@ -93,7 +94,7 @@ export default async function Home() {
             <Heading hi="VAULT" className="text-[clamp(38px,4.5vw,48px)]">
               THE MOVE
             </Heading>
-            <MonoLink href="/moves">BROWSE ALL MOVES →</MonoLink>
+            <MonoLink href="/moves">Browse all moves →</MonoLink>
           </div>
           <p className="mb-7 max-w-[560px] text-[15px] text-body">
             Step-by-step breakdowns, counts, and the fixes for every mistake we see on the floor, from your first sugar push to your first aerial.
@@ -118,7 +119,7 @@ export default async function Home() {
               veterans, and everyone in between.
             </p>
             <MonoLink href="/about" className="mt-[18px] inline-block">
-              OUR STORY + INSTRUCTORS →
+              Our story + instructors →
             </MonoLink>
           </div>
           <div className="min-w-0 flex-[1_1_380px] border border-line bg-card p-7">

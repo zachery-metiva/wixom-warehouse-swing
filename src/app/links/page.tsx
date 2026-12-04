@@ -171,7 +171,7 @@ export default async function LinksPage() {
             <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
               <AddToCalendar ev={next} />
               {next.meetupUrl ? (
-                <a href={utm(next.meetupUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center border border-line-strong px-3.5 font-mono text-[13px] tracking-[1px] text-white hover:border-blue hover:text-blue">
+                <a href={utm(next.meetupUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center border border-line-strong px-3.5 text-[14px] font-semibold text-white hover:border-blue hover:text-blue">
                   RSVP ↗
                 </a>
               ) : null}
@@ -201,8 +201,8 @@ export default async function LinksPage() {
         </Section>
 
         <footer className="flex flex-col items-center">
-          <Link href="/" className="tap font-mono text-[13px] tracking-[2px] text-muted hover:text-blue">
-            WAREHOUSESWING.COM →
+          <Link href="/" className="tap text-[14px] font-semibold text-body hover:text-blue">
+            warehouseswing.com →
           </Link>
           <div className="mt-2.5 font-mono text-[12px] tracking-[2px] text-line-strong">SEE YOU TUESDAY.</div>
         </footer>

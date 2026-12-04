@@ -42,16 +42,6 @@ export function Footer({ settings, year }: { settings: SiteSettings; year: strin
           </div>
         </div>
         <div>
-          <div className="mb-3.5 font-mono text-[12px] tracking-[2px] text-muted">EVERY TUESDAY</div>
-          <div className="flex flex-col gap-[9px] font-mono text-[13px] uppercase text-body">
-            {settings.schedule.map((s) => (
-              <span key={s.label}>
-                {s.time.split(/[–-]/)[0]} {s.label}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div>
           <div className="mb-3.5 font-mono text-[12px] tracking-[2px] text-muted">POLICIES</div>
           <div className="flex flex-col sm:gap-[9px]">
             <Link href="/code-of-conduct" className="py-2 text-[15px] text-body hover:text-blue sm:py-0 sm:text-sm">

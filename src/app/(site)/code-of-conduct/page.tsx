@@ -15,7 +15,7 @@ export default async function ConductPage() {
   const conduct = waiver?.bodies.conduct;
 
   return (
-    <div className="wrap pt-12 pb-[72px]">
+    <div className="wrap fold-one pt-12 pb-[72px]">
       <PageHeader
         eyebrow="ON THE FLOOR"
         hi="CONDUCT"
@@ -37,8 +37,8 @@ export default async function ConductPage() {
         Trying one for the first time? Ask an instructor first.
       </p>
 
-      <Link href="/waiver" className="tap mt-8 inline-block font-mono text-[13px] tracking-[1px] text-blue hover:text-blue-hover">
-        READ THE FULL WAIVER{waiver?.version ? ` (VERSION ${waiver.version})` : ""} →
+      <Link href="/waiver" className="tap mt-8 inline-block text-[15px] font-semibold text-blue hover:text-blue-hover">
+        Read the full waiver{waiver?.version ? ` (version ${waiver.version})` : ""} →
       </Link>
     </div>
   );

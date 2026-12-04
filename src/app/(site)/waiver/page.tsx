@@ -22,7 +22,7 @@ export default async function WaiverPage() {
   const date = published(waiver?.publishedAt ?? null);
 
   return (
-    <div className="wrap pt-12 pb-[72px]">
+    <div className="wrap fold-one pt-12 pb-[72px]">
       <PageHeader
         eyebrow={waiver?.version ? `VERSION ${waiver.version}${date ? ` · UPDATED ${date.toUpperCase()}` : ""}` : "SIGNED AT THE DOOR"}
         hi="WAIVER"

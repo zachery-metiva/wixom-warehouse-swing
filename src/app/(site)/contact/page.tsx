@@ -23,7 +23,7 @@ export default async function ContactPage() {
   const social = socialLinks(s);
 
   return (
-    <div className="wrap pt-12 pb-[72px]">
+    <div className="wrap fold-one pt-12 pb-[72px]">
       <PageHeader eyebrow="GET IN TOUCH" hi="HELLO">
         SAY
       </PageHeader>
@@ -51,12 +51,12 @@ export default async function ContactPage() {
         <Location settings={s} compact />
       </div>
 
-      <div className="mt-7 flex flex-wrap items-center justify-between gap-5 border border-line bg-card p-7">
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-5 border border-line bg-card p-5 sm:p-7">
         <div className="min-w-0 flex-[1_1_240px]">
           <div className="font-display text-[26px] text-white">GET THE WEEKLY RUNDOWN</div>
           <div className="mt-1 text-[13px] text-body">One email a week. Events, playlists, and the move of the week.</div>
         </div>
-        <div className="flex flex-[1_1_320px]">
+        <div className="flex min-w-0 flex-[1_1_320px]">
           <NewsletterForm source="contact" align="end" />
         </div>
       </div>

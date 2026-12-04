@@ -14,7 +14,7 @@ export default async function PhotosPage() {
   const photos = await getPhotos();
 
   return (
-    <div className="wrap pt-12 pb-[72px]">
+    <div className="wrap fold-one pt-12 pb-[72px]">
       <PageHeader eyebrow="THE GALLERY" hi="FLOOR" lead="Tuesdays, as they happened.">
         FROM THE
       </PageHeader>
