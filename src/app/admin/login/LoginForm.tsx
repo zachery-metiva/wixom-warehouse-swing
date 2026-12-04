@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { signIn, type FormState } from "../actions";
 
@@ -16,6 +17,9 @@ export function LoginForm() {
         <input name="password" type="password" required autoComplete="current-password" className="field" />
       </label>
       {state && !state.ok ? <p className="font-mono text-[11px] text-[#ff8a63]">{state.message}</p> : null}
+      <Link href="/admin/forgot" className="-mt-1 self-end font-mono text-[11px] text-blue hover:text-blue-hover">
+        FORGOT PASSWORD?
+      </Link>
       <button
         type="submit"
         disabled={pending}
