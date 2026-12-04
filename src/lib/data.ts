@@ -196,7 +196,9 @@ export async function getCalendar(): Promise<{ today: string; events: SiteEvent[
   }
   // ...then real events from the door app replace or add nights.
   for (const e of door) {
-    const isRegular = /tuesday/i.test(e.name) || /social/i.test(e.name);
+    // Regular nights in the door app are named "Tuesday Social...", so special
+    // nights such as "Holiday Social" keep their own names.
+    const isRegular = /^\s*tuesday\b/i.test(e.name);
     byDate.set(e.date, {
       date: e.date,
       name: isRegular && dow(e.date) === 2 ? WEEKLY_NAME : e.name,
