@@ -52,7 +52,7 @@ export default async function FaqPage() {
       <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
         {tiers.map((t) => (
           <div key={t.k} className={`border p-7 ${t.main ? "border-blue bg-blue/[.04]" : "border-line bg-card"}`}>
-            <div className={`font-mono text-[11px] tracking-[2px] ${t.main ? "text-blue" : "text-muted"}`}>{t.k}</div>
+            <div className={`font-mono text-[12px] tracking-[2px] ${t.main ? "text-blue" : "text-muted"}`}>{t.k}</div>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="font-display text-[54px] leading-none text-white">{t.price}</span>
               <span className="font-mono text-xs text-muted">{t.unit}</span>

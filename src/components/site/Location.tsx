@@ -7,7 +7,7 @@ import type { SiteSettings } from "@/lib/types";
 export function Location({ settings, compact = false }: { settings: SiteSettings; compact?: boolean }) {
   const v = venue(settings);
   return (
-    <div className="grid border border-line bg-card md:grid-cols-[1.25fr_1fr]">
+    <div className="fold-split grid border border-line bg-card md:grid-cols-[1.25fr_1fr]">
       <div className={`relative border-b border-line md:border-r md:border-b-0 ${compact ? "min-h-[260px]" : "min-h-[320px]"}`}>
         <iframe
           title={`Map to ${settings.locationName}, ${v.full}`}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Dot, Wordmark } from "@/components/ui";
 
 export const NAV = [
@@ -28,6 +28,12 @@ function NavWithPath() {
 
 function NavView({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const active = (href: string) => path === href || path.startsWith(href + "/");
 
   return (
@@ -77,7 +83,14 @@ function NavView({ path }: { path: string }) {
       </div>
 
       {open ? (
-        <div className="absolute inset-x-0 top-full flex flex-col border-b border-line bg-[rgba(16,17,20,.97)] px-[clamp(20px,4vw,40px)] pt-1 pb-5 backdrop-blur-[10px] min-[980px]:hidden">
+        <div
+          aria-hidden
+          onClick={() => setOpen(false)}
+          className="absolute inset-x-0 top-full h-dvh bg-black/60 min-[980px]:hidden"
+        />
+      ) : null}
+      {open ? (
+        <div className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-80px)] flex-col overflow-y-auto overscroll-contain border-b border-line bg-ink px-[clamp(20px,4vw,40px)] pt-1 pb-5 min-[980px]:hidden">
           {NAV.map((n) => (
             <Link
               key={n.href}

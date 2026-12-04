@@ -12,7 +12,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`cursor-pointer border px-3.5 py-2 font-mono text-[11px] tracking-[1px] uppercase select-none hover:border-blue ${
+      className={`cursor-pointer border px-3.5 py-2 font-mono text-[12px] tracking-[1px] uppercase select-none hover:border-blue ${
         active ? "border-blue bg-blue text-ink" : "border-line-strong text-body"
       }`}
     >
@@ -55,7 +55,7 @@ export function MoveVault({ moves }: { moves: Card[] }) {
 
       <div className="mt-[18px] flex flex-wrap gap-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-0.5 font-mono text-[10px] tracking-[2px] text-muted">CATEGORY</span>
+          <span className="mr-0.5 font-mono text-[12px] tracking-[2px] text-muted">CATEGORY</span>
           {["All", ...CATEGORIES].map((c) => (
             <Chip key={c} active={cat === c} onClick={() => setCat(c)}>
               {c}
@@ -63,7 +63,7 @@ export function MoveVault({ moves }: { moves: Card[] }) {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-0.5 font-mono text-[10px] tracking-[2px] text-muted">LEVEL</span>
+          <span className="mr-0.5 font-mono text-[12px] tracking-[2px] text-muted">LEVEL</span>
           {["All", ...DIFFICULTIES].map((d) => (
             <Chip key={d} active={diff === d} onClick={() => setDiff(d)}>
               {d}
