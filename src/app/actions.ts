@@ -7,7 +7,8 @@ export type SubscribeState = { ok: boolean; message: string } | null;
 
 export async function subscribe(_prev: SubscribeState, form: FormData): Promise<SubscribeState> {
   const email = String(form.get("email") ?? "").trim();
-  const source = String(form.get("source") ?? "website").slice(0, 40);
+  const raw = String(form.get("source") ?? "");
+  const source = /^[a-z0-9-]{1,40}$/.test(raw) ? raw : "website";
   // Honeypot: bots fill every field.
   if (form.get("company")) return { ok: true, message: "You're on the list. See you Tuesday." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) {

@@ -118,8 +118,12 @@ export function PhotoSubmit() {
     try {
       setProgress(`Uploading 0 of ${total}…`);
       for (let start = 0; start < total; start += CHUNK) {
-        const batch = crypto.randomUUID();
         const chunk = picks.slice(start, start + CHUNK).map((p) => p.file);
+        // The server opens an upload group first; storage only accepts files for an open group.
+        const opened = await sb.rpc("site_open_upload_batch", { p_files: chunk.length });
+        // PGRST202: the database doesn't have upload groups yet; fall back to a fresh folder.
+        if (opened.error && opened.error.code !== "PGRST202") throw opened.error;
+        const batch = opened.error ? crypto.randomUUID() : String(opened.data);
         const items: Item[] = [];
         for (let i = 0; i < chunk.length; i += PARALLEL) {
           const res = await Promise.all(chunk.slice(i, i + PARALLEL).map((f) => uploadOne(f, batch)));
