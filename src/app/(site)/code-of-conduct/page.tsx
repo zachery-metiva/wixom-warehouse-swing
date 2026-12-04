@@ -37,7 +37,7 @@ export default async function ConductPage() {
         Trying one for the first time? Ask an instructor first.
       </p>
 
-      <Link href="/waiver" className="mt-8 inline-block font-mono text-[13px] tracking-[1px] text-blue hover:text-blue-hover">
+      <Link href="/waiver" className="tap mt-8 inline-block font-mono text-[13px] tracking-[1px] text-blue hover:text-blue-hover">
         READ THE FULL WAIVER{waiver?.version ? ` (VERSION ${waiver.version})` : ""} →
       </Link>
     </div>

@@ -14,7 +14,7 @@ export function MoveCard({ move, tall = false }: { move: Pick<Move, "slug" | "na
           <Tag>{move.category}</Tag>
         </div>
         <div className="text-[17px] font-bold text-white">{move.name}</div>
-        <div className="mt-1 font-mono text-[11px] text-muted">{move.counts} COUNTS</div>
+        <div className="mt-1 font-mono text-[12px] text-muted">{move.counts} COUNTS</div>
       </div>
     </Link>
   );

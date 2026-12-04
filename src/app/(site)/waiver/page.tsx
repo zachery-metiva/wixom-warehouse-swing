@@ -36,7 +36,7 @@ export default async function WaiverPage() {
           {WAIVER_SECTIONS.filter((s) => waiver.bodies[s.key]).map((s, i) => (
             <section key={s.key} id={s.key} className="scroll-mt-24 bg-card p-[clamp(20px,3vw,32px)]">
               <div className="flex items-baseline gap-3">
-                <span className="font-mono text-[11px] text-blue">{String(i + 1).padStart(2, "0")}</span>
+                <span className="font-mono text-[12px] text-blue">{String(i + 1).padStart(2, "0")}</span>
                 <h2 className="display m-0 text-[28px]">{s.title}</h2>
               </div>
               <PolicyText text={waiver.bodies[s.key]} className="mt-3 text-[15px] leading-[1.75] text-strong" />

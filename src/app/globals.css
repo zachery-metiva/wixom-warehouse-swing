@@ -125,3 +125,26 @@
     border-color: var(--ws-blue);
   }
 }
+
+/* Bigger invisible tap area for small text links, without changing layout. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
+/* Dual-screen and foldable phones held open across a hinge (Surface Duo, Galaxy Fold
+   in some modes): line two-column sections up with the two screens so nothing sits
+   under the hinge. Put it on a two-column flex or grid inside (or on) a `wrap`. */
+@media (horizontal-viewport-segments: 2) {
+  .fold-split {
+    --fold-pad: clamp(20px, 4vw, 40px);
+    display: grid !important;
+    grid-template-columns: calc(env(viewport-segment-right 0 0) - 2 * var(--fold-pad)) minmax(0, 1fr) !important;
+    column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--fold-pad)) !important;
+    align-items: start;
+  }
+}

@@ -15,9 +15,13 @@ export default async function Home() {
   return (
     <>
       {/* hero */}
-      <section className="wrap blueprint flex flex-wrap items-center gap-12 py-[clamp(48px,6vw,80px)]">
+      <section className="wrap blueprint fold-split flex flex-wrap items-center gap-12 py-[clamp(48px,6vw,80px)]">
         <div className="min-w-0 flex-[1_1_520px]">
-          <div className="eyebrow mb-5 text-[13px]">WIXOM, MICHIGAN · EVERY TUESDAY NIGHT</div>
+          <div className="eyebrow mb-5 text-[13px] tracking-[2px] sm:tracking-[3px]">
+            <span className="block sm:inline">WIXOM, MICHIGAN</span>
+            <span className="hidden sm:inline"> · </span>
+            <span className="block sm:inline">EVERY TUESDAY NIGHT</span>
+          </div>
           <h1 className="display m-0 text-[clamp(60px,8.5vw,110px)] leading-[.92]">
             MODERN SWING.
             <br />
@@ -104,7 +108,7 @@ export default async function Home() {
 
       {/* about teaser + newsletter */}
       <section className="border-t border-line">
-        <div className="wrap flex flex-wrap gap-10 py-14">
+        <div className="wrap fold-split flex flex-wrap gap-10 py-14">
           <div className="min-w-0 flex-[1_1_380px]">
             <Heading hi="WIXOM" className="text-[40px]">
               BUILT IN

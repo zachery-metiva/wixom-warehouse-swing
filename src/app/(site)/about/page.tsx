@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 function Placeholder({ label }: { label: string }) {
   return (
     <div className="hatch flex h-full w-full items-center justify-center px-3 text-center">
-      <span className="font-mono text-[11px] tracking-[1px] text-muted">{label}</span>
+      <span className="font-mono text-[12px] tracking-[1px] text-muted">{label}</span>
     </div>
   );
 }
@@ -25,7 +25,7 @@ export default async function AboutPage() {
     <>
       <div className="wrap pt-12 pb-16">
         <div className="eyebrow">WHO WE ARE</div>
-        <div className="mt-2 flex flex-wrap items-start gap-12">
+        <div className="fold-split mt-2 flex flex-wrap items-start gap-12">
           <div className="min-w-0 flex-[1_1_460px]">
             <Heading as="h1" hi="WIXOM" className="text-[clamp(48px,6vw,72px)] leading-none">
               BUILT IN
@@ -39,7 +39,7 @@ export default async function AboutPage() {
               and you&apos;ll know half the room by name.
             </p>
           </div>
-          <div className="relative h-[340px] min-w-[280px] flex-[1_1_380px] border border-line">
+          <div className="relative h-[340px] min-w-0 flex-[1_1_380px] border border-line">
             {hero ? (
               <Image src={hero.url} alt={hero.caption || "Dancers at Warehouse Swing"} fill sizes="(max-width: 900px) 100vw, 600px" className="object-cover" />
             ) : (
@@ -78,7 +78,7 @@ export default async function AboutPage() {
                 </div>
                 <div className="px-3.5 py-3.5 sm:px-5 sm:py-[18px]">
                   <div className="text-base font-bold text-white sm:text-lg">{t.name}</div>
-                  <div className="mt-1 font-mono text-[11px] tracking-[1px] text-blue uppercase">{t.role}</div>
+                  <div className="mt-1 font-mono text-[12px] tracking-[1px] text-blue uppercase">{t.role}</div>
                   {t.bio ? <p className="mt-2.5 text-[13.5px] leading-[1.6] text-body">{t.bio}</p> : null}
                 </div>
               </article>

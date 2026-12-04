@@ -192,7 +192,7 @@ export function PhotoSubmit() {
                         return all.filter((_, j) => j !== i);
                       })
                     }
-                    className="absolute top-1 right-1 h-6 w-6 cursor-pointer bg-ink/80 font-mono text-[11px] text-white hover:text-blue"
+                    className="absolute top-1 right-1 h-6 w-6 cursor-pointer bg-ink/80 font-mono text-[12px] text-white hover:text-blue"
                     aria-label="Remove photo"
                   >
                     ✕
@@ -217,16 +217,16 @@ export function PhotoSubmit() {
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block font-mono text-[10px] tracking-[1.5px] text-muted">YOUR NAME (FOR PHOTO CREDIT, OPTIONAL)</span>
+              <span className="mb-1 block font-mono text-[12px] tracking-[1.5px] text-muted">YOUR NAME (FOR PHOTO CREDIT, OPTIONAL)</span>
               <input name="name" maxLength={80} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-sm text-white focus:border-blue focus:outline-none" />
             </label>
             <label className="block">
-              <span className="mb-1 block font-mono text-[10px] tracking-[1.5px] text-muted">EMAIL (OPTIONAL, NEVER SHOWN)</span>
+              <span className="mb-1 block font-mono text-[12px] tracking-[1.5px] text-muted">EMAIL (OPTIONAL, NEVER SHOWN)</span>
               <input name="email" type="email" maxLength={254} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-sm text-white focus:border-blue focus:outline-none" />
             </label>
           </div>
           <label className="mt-3 block">
-            <span className="mb-1 block font-mono text-[10px] tracking-[1.5px] text-muted">WHICH NIGHT / ANYTHING WE SHOULD KNOW (OPTIONAL)</span>
+            <span className="mb-1 block font-mono text-[12px] tracking-[1.5px] text-muted">WHICH NIGHT / ANYTHING WE SHOULD KNOW (OPTIONAL)</span>
             <input name="note" maxLength={500} className="w-full border border-line-strong bg-transparent px-3 py-2.5 text-sm text-white focus:border-blue focus:outline-none" />
           </label>
           <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
@@ -241,18 +241,18 @@ export function PhotoSubmit() {
               {busy ? progress || "UPLOADING…" : `SEND ${picks.length} PHOTO${picks.length > 1 ? "S" : ""}`}
             </button>
             {!busy ? (
-              <button type="button" onClick={() => (clear(), setErr(""))} className="cursor-pointer font-mono text-[11px] text-muted hover:text-white">
+              <button type="button" onClick={() => (clear(), setErr(""))} className="cursor-pointer font-mono text-[12px] text-muted hover:text-white">
                 CANCEL
               </button>
             ) : (
-              <span className="font-mono text-[11px] text-muted">Keep this page open until it finishes.</span>
+              <span className="font-mono text-[12px] text-muted">Keep this page open until it finishes.</span>
             )}
-            {!busy ? <span className="font-mono text-[11px] text-muted">We review every photo before it goes up.</span> : null}
+            {!busy ? <span className="font-mono text-[12px] text-muted">We review every photo before it goes up.</span> : null}
           </div>
         </form>
       ) : null}
 
-      {err ? <div className="border-t border-blue/30 px-6 py-3 font-mono text-[11px] text-[#ff8a63]">{err}</div> : null}
+      {err ? <div className="border-t border-blue/30 px-6 py-3 font-mono text-[12px] text-[#ff8a63]">{err}</div> : null}
     </div>
   );
 }
