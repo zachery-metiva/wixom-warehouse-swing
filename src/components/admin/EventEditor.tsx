@@ -215,7 +215,7 @@ function DoorPreview({ name, doors, teachers, capacity, price, enforce }: { name
         {[
           ["CAPACITY", `${capacity || 0}${enforce ? " · hard" : ""}`],
           ["DOOR PRICE", `$${price || 0}`],
-          ["STATUS", "Not live"],
+          ["STATUS", "Live at 6 PM"],
         ].map(([l, v]) => (
           <div key={l} className="border border-line bg-card px-3 py-2.5">
             <div className="font-mono text-[9px] tracking-[1.5px] text-muted">{l}</div>
@@ -553,8 +553,8 @@ export function EventEditor({
               onChange={setEnforce}
             />
             <p className="mt-1 border-t border-line pt-3.5 text-[12.5px] leading-[1.5] text-body">
-              Walk-ins, waivers and minors follow the door app&apos;s venue settings. The night arrives in the door app <b className="text-white">not live</b>;
-              door staff start it on the night.
+              Walk-ins, waivers and minors follow the door app&apos;s venue settings. The night arrives in the door app <b className="text-white">not live</b>{" "}
+              and switches itself live at <b className="text-white">6 PM</b> on the night, unless door staff already started another night that day.
             </p>
           </Card>
 
