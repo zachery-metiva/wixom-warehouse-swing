@@ -64,13 +64,13 @@ export function PageHeader({ eyebrow, children, hi, lead }: { eyebrow: string; c
 }
 
 export function MonoLink({ className = "", ...rest }: ComponentProps<typeof Link>) {
-  return <Link className={`font-mono text-[13px] tracking-[1px] text-blue hover:text-blue-hover ${className}`} {...rest} />;
+  return <Link className={`tap font-mono text-[13px] tracking-[1px] text-blue hover:text-blue-hover ${className}`} {...rest} />;
 }
 
 export function Tag({ children, color }: { children: ReactNode; color?: string }) {
   return (
     <span
-      className="inline-block border px-2 py-[3px] font-mono text-[10px] uppercase"
+      className="inline-block border px-2 py-[3px] font-mono text-[12px] uppercase"
       style={color ? { color, borderColor: color } : { color: "var(--ws-text-muted)", borderColor: "var(--ws-line-strong)" }}
     >
       {children}

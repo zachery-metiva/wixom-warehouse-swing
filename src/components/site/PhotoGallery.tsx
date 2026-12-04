@@ -79,18 +79,18 @@ export function PhotoGallery({ photos }: { photos: Photo[] }) {
           }}
         >
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6" onClick={(e) => e.stopPropagation()}>
-            <span className="font-mono text-[11px] tracking-[2px] text-muted">
+            <span className="font-mono text-[12px] tracking-[2px] text-muted">
               {open! + 1} / {photos.length}
             </span>
             <div className="flex items-center gap-2">
               <a
                 href={downloadHref(cur)}
                 download
-                className="bg-blue px-3.5 py-2 font-mono text-[11px] font-bold tracking-[1px] text-ink hover:bg-blue-hover"
+                className="bg-blue px-3.5 py-2 font-mono text-[12px] font-bold tracking-[1px] text-ink hover:bg-blue-hover"
               >
                 ↓ DOWNLOAD{cur.width && cur.height ? ` · ${cur.width}×${cur.height}` : ""}
               </a>
-              <button type="button" onClick={close} className="cursor-pointer border border-line-strong px-3 py-2 font-mono text-[11px] text-white hover:border-blue" aria-label="Close">
+              <button type="button" onClick={close} className="cursor-pointer border border-line-strong px-3 py-2 font-mono text-[12px] text-white hover:border-blue" aria-label="Close">
                 ✕
               </button>
             </div>
@@ -131,7 +131,7 @@ export function PhotoGallery({ photos }: { photos: Photo[] }) {
 
           <div className="min-h-[52px] px-4 py-3 text-center text-sm text-body sm:px-6" onClick={(e) => e.stopPropagation()}>
             {cur.caption}
-            {cur.taken_on ? <span className="ml-2 font-mono text-[11px] text-muted">{cur.taken_on}</span> : null}
+            {cur.taken_on ? <span className="ml-2 font-mono text-[12px] text-muted">{cur.taken_on}</span> : null}
           </div>
         </div>
       ) : null}

@@ -42,7 +42,7 @@ function LinkButton({ b }: { b: Btn }) {
   const inner = (
     <>
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center font-mono text-[11px] tracking-[1px] ${
+        className={`flex h-10 w-10 shrink-0 items-center justify-center font-mono text-[12px] tracking-[1px] ${
           b.primary ? "bg-ink/15 text-ink" : "border border-line bg-recess text-blue"
         }`}
         aria-hidden
@@ -73,7 +73,7 @@ function LinkButton({ b }: { b: Btn }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="w-full">
-      <div className="mb-2.5 flex items-center gap-3 font-mono text-[10.5px] tracking-[2.5px] text-muted">
+      <div className="mb-2.5 flex items-center gap-3 font-mono text-[12px] tracking-[2.5px] text-muted">
         {title}
         <span className="h-px flex-1 bg-line" />
       </div>
@@ -136,7 +136,7 @@ export default async function LinksPage() {
           <div className="mt-4">
             <Wordmark size={32} />
           </div>
-          <div className="mt-2 text-center font-mono text-[11px] tracking-[2px] text-muted">WIXOM, MI · TUESDAYS 7:00 TO 10:00 PM</div>
+          <div className="mt-2 text-center font-mono text-[12px] tracking-[2px] text-muted">WIXOM, MI · TUESDAYS 7:00 TO 10:00 PM</div>
           {social.length ? (
             <nav aria-label="Social" className="mt-4 flex flex-wrap justify-center gap-2">
               {social.map((l) => (
@@ -145,7 +145,7 @@ export default async function LinksPage() {
                   href={utm(l.href)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="border border-line px-2.5 py-1 font-mono text-[10.5px] tracking-[1.5px] text-body uppercase hover:border-blue hover:text-blue"
+                  className="inline-flex min-h-10 items-center border border-line px-3 font-mono text-[12px] tracking-[1.5px] text-body uppercase hover:border-blue hover:text-blue"
                 >
                   {l.label}
                 </a>
@@ -156,9 +156,9 @@ export default async function LinksPage() {
 
         {next ? (
           <section className="w-full border border-blue/60 bg-[#0f1a22]/90 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[10.5px] tracking-[2.5px] text-blue">NEXT UP · {when}</span>
-              <span className="font-mono text-[10.5px] tracking-[1px] text-muted">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <span className="font-mono text-[12px] tracking-[2px] whitespace-nowrap text-blue">NEXT UP · {when}</span>
+              <span className="font-mono text-[12px] tracking-[1px] whitespace-nowrap text-muted">
                 {fmt12(next.start)} TO {fmt12(next.end)}
               </span>
             </div>
@@ -171,7 +171,7 @@ export default async function LinksPage() {
             <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
               <AddToCalendar ev={next} />
               {next.meetupUrl ? (
-                <a href={utm(next.meetupUrl)} target="_blank" rel="noopener noreferrer" className="border border-line-strong px-3 py-1.5 font-mono text-[11px] tracking-[1px] text-white hover:border-blue hover:text-blue">
+                <a href={utm(next.meetupUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center border border-line-strong px-3.5 font-mono text-[13px] tracking-[1px] text-white hover:border-blue hover:text-blue">
                   RSVP ↗
                 </a>
               ) : null}
@@ -201,10 +201,10 @@ export default async function LinksPage() {
         </Section>
 
         <footer className="flex flex-col items-center">
-          <Link href="/" className="font-mono text-[11px] tracking-[2px] text-muted hover:text-blue">
+          <Link href="/" className="tap font-mono text-[13px] tracking-[2px] text-muted hover:text-blue">
             WAREHOUSESWING.COM →
           </Link>
-          <div className="mt-2.5 font-mono text-[11px] tracking-[2px] text-line-strong">SEE YOU TUESDAY.</div>
+          <div className="mt-2.5 font-mono text-[12px] tracking-[2px] text-line-strong">SEE YOU TUESDAY.</div>
         </footer>
       </div>
     </main>

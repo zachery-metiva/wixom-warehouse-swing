@@ -1,4 +1,4 @@
-import { addPhoto, approveSubmissions, deletePhoto, rejectSubmissions, savePhoto } from "@/app/admin/actions";
+import { addPhoto, approveSubmissions, cleanExistingOriginals, clearAbandonedUploads, deletePhoto, rejectSubmissions, savePhoto } from "@/app/admin/actions";
 import { ActionForm, ConfirmButton, ImageUpload, PendingButton } from "@/components/admin/forms";
 import { AdminTitle, Field, Label, Panel } from "@/components/admin/fields";
 import { requireEditor } from "@/lib/admin";
@@ -9,7 +9,17 @@ export const metadata = { title: "Photos" };
 // Approving a large batch converts each photo on the server.
 export const maxDuration = 300;
 
-type Submission = { id: string; batch: string; path: string; original_path: string | null; name: string; email: string; note: string; created_at: string };
+type Submission = {
+  id: string;
+  batch: string;
+  path: string;
+  original_path: string | null;
+  name: string;
+  email: string;
+  note: string;
+  created_at: string;
+  review_note?: string | null;
+};
 
 export default async function PhotosAdmin() {
   const sb = await requireEditor();
@@ -21,8 +31,20 @@ export default async function PhotosAdmin() {
     .order("created_at", { ascending: true })
     .limit(200);
   const subs = (subRows ?? []) as Submission[];
-  const signed = subs.length ? (await sb.storage.from("site-submissions").createSignedUrls(subs.map((s) => s.path), 3600)).data ?? [] : [];
-  const preview = new Map(signed.map((x) => [x.path, x.signedUrl]));
+  // Previews for the queue, plus each full original (shown in place of the
+  // preview when the two didn't match, and behind the ORIGINAL link).
+  const files = [...new Set(subs.flatMap((s) => [s.path, s.original_path].filter((p): p is string => !!p)))];
+  const signed = files.length ? (await sb.storage.from("site-submissions").createSignedUrls(files, 3600)).data ?? [] : [];
+  const fileUrl = new Map(signed.filter((x) => x.path && x.signedUrl).map((x) => [x.path as string, x.signedUrl]));
+  const mismatch = (s: Submission) => s.review_note === "mismatch" && !!s.original_path;
+  const shown = (s: Submission) => fileUrl.get(mismatch(s) ? s.original_path! : s.path) ?? "";
+
+  // Files visitors uploaded but never sent for review (abandoned or abusive).
+  const { data: abandonedRows } = await sb.rpc("site_abandoned_uploads");
+  const abandoned = (abandonedRows ?? []) as { name: string; size: number }[];
+  const abandonedMb = abandoned.reduce((t, r) => t + Number(r.size || 0), 0) / 1048576;
+  // Gallery originals published before GPS and camera details were stripped.
+  const unclean = photos.filter((p) => p.original_url && !/\/clean-[^/]*$/.test(p.original_url)).length;
 
   return (
     <>
@@ -48,6 +70,7 @@ export default async function PhotosAdmin() {
             </div>
           </div>
           <p className="mb-4 text-[13px] text-body">
+            Photos whose preview doesn&apos;t match the real file stay in the queue, showing the real file, for a second look.
             Only approved photos appear on the site. Rejected photos are deleted. The queue holds up to 1,000 photos; visitors see a &quot;queue is
             full&quot; message beyond that.
           </p>
@@ -55,17 +78,28 @@ export default async function PhotosAdmin() {
             {subs.map((s) => (
               <div key={s.id} className="border border-line bg-ink">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={preview.get(s.path) ?? ""} alt="" className="aspect-square w-full object-cover" />
+                <img src={shown(s)} alt="" className="aspect-square w-full object-cover" />
                 <div className="p-2.5 text-[12px] leading-[1.45] text-body">
+                  {mismatch(s) ? (
+                    <div className="mb-1.5 text-advanced">
+                      The preview sent with this photo didn&apos;t match the real file. This is the real photo; check it before approving.
+                    </div>
+                  ) : null}
                   <div className="text-white">{s.name || "Anonymous"}</div>
                   {s.email ? <div className="truncate text-muted">{s.email}</div> : null}
                   {s.note ? <div className="mt-1">{s.note}</div> : null}
                   <div className="mt-1 font-mono text-[10px] text-muted">
                     {new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Detroit" })}
                   </div>
+                  {s.original_path && fileUrl.get(s.original_path) ? (
+                    <a href={fileUrl.get(s.original_path) ?? undefined} target="_blank" rel="noreferrer" className="mt-1 inline-block font-mono text-[10px] text-blue hover:underline">
+                      ORIGINAL
+                    </a>
+                  ) : null}
                   <div className="mt-2 flex gap-2">
                     <form action={approveSubmissions}>
                       <input type="hidden" name="id" value={s.id} />
+                      {mismatch(s) ? <input type="hidden" name="force" value={s.id} /> : null}
                       <PendingButton label="APPROVE" pending="APPROVING…" className="border border-blue px-2.5 py-1.5 font-mono text-[10px] text-blue hover:bg-blue/10" />
                     </form>
                     <form action={rejectSubmissions}>
@@ -83,6 +117,32 @@ export default async function PhotosAdmin() {
           </div>
         </Panel>
       ) : null}
+      {abandoned.length || unclean ? (
+        <Panel className="mb-6">
+          {abandoned.length ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[13px] text-body">
+                {abandoned.length} uploaded file{abandoned.length === 1 ? " was" : "s were"} never sent for review ({abandonedMb.toFixed(1)} MB). They
+                count against the storage the door app shares.
+              </p>
+              <form action={clearAbandonedUploads}>
+                <PendingButton label="CLEAR THEM" pending="CLEARING…" className="border border-line-strong px-3 py-2 font-mono text-[11px] text-muted hover:text-white" />
+              </form>
+            </div>
+          ) : null}
+          {unclean ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 first:mt-0">
+              <p className="text-[13px] text-body">
+                {unclean} gallery download{unclean === 1 ? " still carries" : "s still carry"} hidden photo details (such as GPS location). Re-save
+                {unclean === 1 ? " it" : " them"} without.
+              </p>
+              <form action={cleanExistingOriginals}>
+                <PendingButton label="STRIP DETAILS" pending="WORKING…" className="border border-line-strong px-3 py-2 font-mono text-[11px] text-muted hover:text-white" />
+              </form>
+            </div>
+          ) : null}
+        </Panel>
+      ) : null}
       <Panel className="mb-6 border-blue/40">
         <div className="mb-4 font-mono text-[10px] tracking-[2px] text-blue">ADD A PHOTO</div>
         <ActionForm action={addPhoto} submit="ADD TO GALLERY">
@@ -97,7 +157,7 @@ export default async function PhotosAdmin() {
           </div>
         </ActionForm>
         <p className="mt-3 font-mono text-[11px] text-muted">
-          Photos are shown as WebP; the untouched original is kept so visitors can download it at full resolution. The first photo also appears on the About page. Get permission from anyone clearly identifiable before posting.
+          Photos are shown as WebP; a full-resolution copy (with GPS and camera details removed) is kept so visitors can download it. The first photo also appears on the About page. Get permission from anyone clearly identifiable before posting.
         </p>
       </Panel>
 

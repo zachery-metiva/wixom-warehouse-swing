@@ -10,15 +10,18 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://warehouseswing.com";
  *  Calendar and Outlook open directly. */
 export function AddToCalendar({ ev, compact = false }: { ev: SiteEvent; compact?: boolean }) {
   return (
-    <details className="group relative inline-block">
+    <details className="group relative inline-block max-[519px]:basis-full">
       <summary
-        className={`cursor-pointer list-none font-mono text-[11px] tracking-[1px] text-blue select-none hover:text-blue-hover [&::-webkit-details-marker]:hidden ${
-          compact ? "" : "border border-blue px-3 py-1.5"
+        className={`inline-flex min-h-11 cursor-pointer list-none items-center font-mono text-[13px] tracking-[1px] text-blue select-none hover:text-blue-hover [&::-webkit-details-marker]:hidden ${
+          compact ? "" : "border border-blue px-3.5"
         }`}
       >
         + ADD TO CALENDAR
       </summary>
-      <div className={`absolute z-20 mt-2 ${compact ? "left-0" : "right-0"} flex min-w-[200px] flex-col border border-line-strong bg-card`}>
+      {/* Phones: the choices open in place, below the button. Wider screens: a small dropdown. */}
+      <div
+        className={`z-20 mt-1 flex w-max max-w-[calc(100vw-40px)] min-w-[220px] flex-col border border-line-strong bg-card min-[520px]:absolute ${compact ? "left-0" : "right-0"}`}
+      >
         <a
           href={googleCalendarUrl(ev, SITE)}
           target="_blank"
@@ -47,7 +50,7 @@ export function SubscribeCalendar() {
   const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
   return (
     <div className="border border-line p-6">
-      <div className="font-mono text-[11px] tracking-[2px] text-muted">NEVER MISS A TUESDAY</div>
+      <div className="font-mono text-[12px] tracking-[2px] text-muted">NEVER MISS A TUESDAY</div>
       <p className="mt-2 text-[13px] leading-[1.6] text-body">Subscribe once and every night, topic and change shows up in your calendar.</p>
       <div className="mt-3 flex flex-col gap-2">
         <a href={webcal} className="flex justify-between border border-line-strong px-3.5 py-[11px] text-sm text-white hover:border-blue">

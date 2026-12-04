@@ -30,7 +30,7 @@ export default async function ContactPage() {
 
       <div className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
         <a href={`mailto:${s.email}`} className="block border border-line bg-card p-[26px] hover:border-blue">
-          <div className="font-mono text-[11px] tracking-[2px] text-muted">EMAIL</div>
+          <div className="font-mono text-[12px] tracking-[2px] text-muted">EMAIL</div>
           <div className="mt-2 text-[clamp(18px,2.4vw,22px)] font-bold break-all text-blue">{s.email}</div>
         </a>
         {social.map((l) => (
@@ -52,7 +52,7 @@ export default async function ContactPage() {
       </div>
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-5 border border-line bg-card p-7">
-        <div className="min-w-[240px]">
+        <div className="min-w-0 flex-[1_1_240px]">
           <div className="font-display text-[26px] text-white">GET THE WEEKLY RUNDOWN</div>
           <div className="mt-1 text-[13px] text-body">One email a week. Events, playlists, and the move of the week.</div>
         </div>

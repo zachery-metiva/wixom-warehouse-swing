@@ -28,7 +28,7 @@ export function NewsletterForm({ source, align = "start" }: { source: string; al
         {pending ? "SIGNING UP…" : "SIGN UP"}
       </button>
       {state ? (
-        <p role="status" className={`w-full font-mono text-[11px] tracking-[1px] ${state.ok ? "text-blue" : "text-[#ff8a63]"}`}>
+        <p role="status" className={`w-full font-mono text-[12px] tracking-[1px] ${state.ok ? "text-blue" : "text-[#ff8a63]"}`}>
           {state.message}
         </p>
       ) : null}

@@ -38,7 +38,7 @@ function LinkList({ title, moves }: { title: string; moves: Move[] }) {
   if (!moves.length) return null;
   return (
     <div className="border border-line p-6">
-      <div className="font-mono text-[11px] tracking-[2px] text-muted">{title}</div>
+      <div className="font-mono text-[12px] tracking-[2px] text-muted">{title}</div>
       <div className="mt-3 flex flex-col gap-2">
         {moves.map((m) => (
           <Link
@@ -47,7 +47,7 @@ function LinkList({ title, moves }: { title: string; moves: Move[] }) {
             className="flex items-center justify-between gap-2.5 border border-line-strong px-3.5 py-[11px] hover:border-blue"
           >
             <span className="text-sm font-medium text-white">{m.name}</span>
-            <span className="font-mono text-[10px] uppercase" style={{ color: DIFF_COLOR[m.difficulty] }}>
+            <span className="font-mono text-[12px] uppercase" style={{ color: DIFF_COLOR[m.difficulty] }}>
               {m.difficulty}
             </span>
           </Link>
@@ -86,7 +86,7 @@ async function MoveDetail({ slug }: { slug: string }) {
       </div>
       <p className="mt-4 max-w-[680px] text-[17px] leading-[1.6] text-body">{move.summary}</p>
 
-      <div className="mt-8 flex flex-wrap items-start gap-7">
+      <div className="fold-split mt-8 flex flex-wrap items-start gap-7">
         <div className="min-w-0 flex-[1_1_600px]">
           {embed ? (
             <div className="aspect-video border border-line">
@@ -105,7 +105,7 @@ async function MoveDetail({ slug }: { slug: string }) {
               style={{ background: "repeating-linear-gradient(45deg,#1a1c21 0,#1a1c21 12px,#15161a 12px,#15161a 24px)" }}
             >
               <PlayBadge size={64} />
-              <div className="font-mono text-[11px] tracking-[1px] text-muted">DEMO VIDEO COMING SOON</div>
+              <div className="font-mono text-[12px] tracking-[1px] text-muted">DEMO VIDEO COMING SOON</div>
             </div>
           )}
 
@@ -140,7 +140,7 @@ async function MoveDetail({ slug }: { slug: string }) {
                       <span className="text-[15px] font-medium leading-normal text-white">{mk.w}</span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-3">
-                      <span className="flex-none font-mono text-[11px] text-blue">FIX</span>
+                      <span className="flex-none font-mono text-[12px] text-blue">FIX</span>
                       <span className="text-sm leading-[1.55] text-body">{mk.f}</span>
                     </div>
                   </div>
@@ -150,10 +150,10 @@ async function MoveDetail({ slug }: { slug: string }) {
           ) : null}
         </div>
 
-        <aside className="flex min-w-[280px] flex-[1_1_300px] flex-col min-[980px]:flex-[0_1_320px] gap-4">
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col min-[980px]:flex-[0_1_320px] gap-4">
           {move.count_rows.length ? (
             <div className="border border-line bg-card p-6">
-              <div className="font-mono text-[11px] tracking-[2px] text-muted">THE COUNTS</div>
+              <div className="font-mono text-[12px] tracking-[2px] text-muted">THE COUNTS</div>
               <div className="mt-1.5 flex flex-col">
                 {move.count_rows.map((r, i) => (
                   <div key={i} className="grid grid-cols-[64px_1fr] items-baseline gap-3 border-b border-line py-[11px]">
@@ -167,7 +167,7 @@ async function MoveDetail({ slug }: { slug: string }) {
           <LinkList title="LEARN THESE FIRST" moves={prereqs} />
           <LinkList title="THIS UNLOCKS" moves={unlocks} />
           <div className="border border-blue/40 bg-blue/5 px-6 py-5">
-            <div className="font-mono text-[11px] tracking-[2px] text-blue">DRILL IT</div>
+            <div className="font-mono text-[12px] tracking-[2px] text-blue">DRILL IT</div>
             <div className="mt-2 text-[13.5px] leading-[1.6] text-strong">
               Ask any instructor to run this with you during the social. That&apos;s what Tuesdays are for.
             </div>
