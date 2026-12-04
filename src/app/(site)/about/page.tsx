@@ -32,7 +32,7 @@ export default async function AboutPage() {
               BUILT IN
             </Heading>
             <p className="mt-5 text-base leading-[1.75] text-body">
-              Warehouse Swing started with a speaker, a concrete floor, and a handful of dancers who wanted a regular Tuesday night. It grew into a weekly
+              Warehouse Swing started with a speaker, a wooden floor, and a handful of dancers who wanted a regular Tuesday night. It grew into a weekly
               social that draws dancers from all over southeast Michigan, and keeps its doors wide open to people who have never danced a step.
             </p>
             <p className="mt-4 text-base leading-[1.75] text-body">

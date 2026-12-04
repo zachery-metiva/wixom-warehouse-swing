@@ -161,9 +161,9 @@ The Supabase security advisor's warnings about public `site_*` functions are exp
 
 ## Open items
 
-- Merge PR #3 (admin password reset + auto-live migration file) and add the Redirect URL above in Supabase.
-- Door app venue settings still say suite "Studio B2" and ZIP 94607; owner to decide whether to update to Unit B2 / 48393.
-- Copy to confirm with the owner: About page story, 7:00 advanced lesson, "door with the blue light", 7:20 arrival.
-- Instructor bios/photos, move videos, door app waiver signing link (Settings) still to add.
+- Owner adds `https://warehouseswing.com/admin/auth/callback` to Supabase Auth > URL Configuration > Redirect URLs.
+- Instructor bios/photos and move videos: owner is gathering them (add in Admin).
+- Waivers stay on the door kiosk; no public signing link until the mobile app handles check-in.
+- Supabase Auth CAPTCHA stays off (shared with door app login, which has no widget); leaked password protection needs
+  the Pro plan, so it stays off on the free plan. Revisit both if either changes.
 - Newsletter sending isn't built; export subscribers as CSV from admin.
-- Door app migration file for the `set_active_event` fix is not yet committed in the door app repo.
