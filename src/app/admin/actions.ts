@@ -1,13 +1,16 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
 import { SITE_TAG } from "@/lib/data";
 import { DEFAULT_MEETUP } from "@/lib/meetup-defaults";
 import { todayIso } from "@/lib/dates";
-import { toGalleryWebp } from "@/lib/webp";
+import { cleanOriginal, sameImage, toGalleryWebp } from "@/lib/webp";
 import { serverClient } from "@/lib/supabase/server";
+import { publicClient } from "@/lib/supabase/public";
+import { SUPABASE_URL } from "@/lib/supabase/env";
 import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
 
 export type FormState = { ok: boolean; message: string; id?: string } | null;
@@ -23,10 +26,25 @@ const fail = (error: { message: string } | null, fallback = "Could not save."): 
 
 /* ---------- auth ---------- */
 
+/** The visitor's address as Vercel reports it (Vercel sets this header itself). */
+async function visitorIp() {
+  const h = await headers();
+  return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
+}
+
 export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
+  const email = str(form, "email", 254);
+  const ip = await visitorIp();
+  // Slow down password guessing: Supabase sees every sign-in as coming from
+  // Vercel, so its own per-address limit doesn't apply here.
+  const gate = await publicClient().rpc("site_auth_allowed", { p_email: email, p_ip: ip });
+  if (gate.data === false) return { ok: false, message: "Too many tries. Wait 15 minutes, or reset your password." };
   const sb = await serverClient();
-  const { error } = await sb.auth.signInWithPassword({ email: str(form, "email", 254), password: String(form.get("password") ?? "") });
-  if (error) return { ok: false, message: "That email and password didn't match." };
+  const { error } = await sb.auth.signInWithPassword({ email, password: String(form.get("password") ?? "") });
+  if (error) {
+    await publicClient().rpc("site_auth_failed", { p_email: email, p_ip: ip });
+    return { ok: false, message: "That email and password didn't match." };
+  }
   // Same first-login step the door app runs: links the staff row to this login by email.
   await sb.rpc("get_my_staff_profile");
   const { data: ok } = await sb.rpc("site_is_editor");
@@ -123,6 +141,7 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
   const id = str(form, "id");
   const date = str(form, "date", 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick a date." };
+  if (date < todayIso()) return { ok: false, message: "That date has already passed." };
   const name = str(form, "name", 120);
   if (!name) return { ok: false, message: "Give the night a name." };
   const level = str(form, "level");
@@ -145,8 +164,13 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
   };
 
   if (id) {
-    const clash = await sb.from("site_planned_events").select("id").eq("date", date).neq("id", id).limit(1);
+    const [clash, door] = await Promise.all([
+      sb.from("site_planned_events").select("id").eq("date", date).neq("id", id).limit(1),
+      sb.rpc("site_admin_events", { p_from: date, p_to: date }),
+    ]);
     if (clash.data?.length) return { ok: false, message: "Another planned night is already on that date." };
+    // Moving onto a door app night would overwrite that night's website notes when it's sent.
+    if ((door.data as unknown[] | null)?.length) return { ok: false, message: "The door app already has a night on that date." };
     const { data: updated, error } = await sb.from("site_planned_events").update({ ...row, date }).eq("id", id).select("id");
     if (error) return fail(error);
     if (!updated?.length) return { ok: false, message: "This night was already sent to the door app, so edit it there instead." };
@@ -303,26 +327,47 @@ export async function deleteInstructor(form: FormData) {
 
 /* ---------- photos ---------- */
 
+const MEDIA_BASE = `${SUPABASE_URL}/storage/v1/object/public/site-media/`;
+
+/** Storage path of a public site-media URL from our own project, else null. */
+function mediaPath(u: string | null | undefined) {
+  if (!u || !SUPABASE_URL || !u.startsWith(MEDIA_BASE)) return null;
+  const p = decodeURIComponent(u.slice(MEDIA_BASE.length).split("?")[0]);
+  return p && !p.includes("..") ? p : null;
+}
+
 export async function addPhoto(_prev: FormState, form: FormData): Promise<FormState> {
   const sb = await requireEditor();
   const src = url(form, "url");
   if (!src) return { ok: false, message: "Upload a photo first." };
   let view = src;
   let [w, h] = str(form, "url_dims", 20).split("x").map(Number);
-  const original = url(form, "url_original") ?? null;
-  const marker = "/storage/v1/object/public/site-media/";
-  if (original?.includes(marker)) {
-    // Make the viewing copy on the server (Safari can't encode WebP).
+  let original = url(form, "url_original") ?? null;
+  const media = sb.storage.from("site-media");
+  // Only ever fetch our own storage, never a URL pointing somewhere else.
+  const ownPath = mediaPath(original);
+  if (original && ownPath) {
     const res = await fetch(original);
     if (res.ok) {
-      const out = await toGalleryWebp(await res.arrayBuffer());
+      const raw = await res.arrayBuffer();
+      // Make the viewing copy on the server (Safari can't encode WebP).
+      const out = await toGalleryWebp(raw);
       const viewPath = `gallery/${crypto.randomUUID()}.webp`;
-      const up = await sb.storage.from("site-media").upload(viewPath, out.webp, { contentType: "image/webp", cacheControl: "31536000" });
+      const up = await media.upload(viewPath, out.webp, { contentType: "image/webp", cacheControl: "31536000" });
       if (!up.error) {
-        if (src.includes(marker)) await sb.storage.from("site-media").remove([decodeURIComponent(src.split(marker)[1])]);
-        view = sb.storage.from("site-media").getPublicUrl(viewPath).data.publicUrl;
+        const srcPath = mediaPath(src);
+        if (srcPath) await media.remove([srcPath]);
+        view = media.getPublicUrl(viewPath).data.publicUrl;
         w = out.width ?? w;
         h = out.height ?? h;
+      }
+      // The download copy goes public, so strip GPS and camera details first.
+      const clean = await cleanOriginal(raw);
+      const cleanPath = `gallery/originals/clean-${crypto.randomUUID()}.${clean.ext}`;
+      const up2 = await media.upload(cleanPath, clean.bytes, { contentType: clean.contentType, cacheControl: "31536000" });
+      if (!up2.error) {
+        await media.remove([ownPath]);
+        original = media.getPublicUrl(cleanPath).data.publicUrl;
       }
     }
   }
@@ -352,10 +397,7 @@ export async function deletePhoto(form: FormData) {
   const id = str(form, "id");
   const { data } = await sb.from("site_photos").select("url, original_url").eq("id", id).maybeSingle();
   await sb.from("site_photos").delete().eq("id", id);
-  const marker = "/storage/v1/object/public/site-media/";
-  const paths = [data?.url, data?.original_url]
-    .filter((u): u is string => !!u && u.includes(marker))
-    .map((u) => decodeURIComponent(u.split(marker)[1]));
+  const paths = [data?.url, data?.original_url].map(mediaPath).filter((p): p is string => !!p);
   if (paths.length) await sb.storage.from("site-media").remove(paths);
   updateTag(SITE_TAG);
 }
@@ -379,7 +421,9 @@ export async function setMeetupLink(_prev: FormState, form: FormData): Promise<F
 
 /* ---------- visitor photo submissions ---------- */
 
-async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, id: string) {
+/** Publishes one submission. Returns false (and flags it) when the photo the
+ *  editor saw in the queue doesn't match the file that would be published. */
+async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, id: string, force: boolean) {
   const { data: sub, error } = await sb.from("site_photo_submissions").select("*").eq("id", id).maybeSingle();
   if (error || !sub) throw new Error("Submission not found.");
   const pid = crypto.randomUUID();
@@ -391,6 +435,18 @@ async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, 
   const src = await queue.download(srcPath);
   if (src.error) throw src.error;
   const bytes = await src.data.arrayBuffer();
+
+  // The queue shows the visitor's preview, so check it really is the same picture.
+  // "force" is only sent once the queue is showing the original itself.
+  if (!force && sub.original_path && sub.path !== sub.original_path) {
+    const prev = await queue.download(sub.path);
+    const same = prev.error ? false : await sameImage(await prev.data.arrayBuffer(), bytes).catch(() => false);
+    if (!same) {
+      await sb.from("site_photo_submissions").update({ review_note: "mismatch" }).eq("id", sub.id);
+      return false;
+    }
+  }
+
   const { webp, width, height } = await toGalleryWebp(bytes);
   const viewPath = `gallery/${pid}.webp`;
   const up = await media.upload(viewPath, webp, { contentType: "image/webp", cacheControl: "31536000" });
@@ -398,9 +454,10 @@ async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, 
 
   let originalUrl: string | null = null;
   if (sub.original_path) {
-    const ext = (sub.original_path.split(".").pop() || "jpg").toLowerCase();
-    const opath = `gallery/originals/${pid}.${ext}`;
-    const up2 = await media.upload(opath, bytes, { contentType: src.data.type || "image/jpeg", cacheControl: "31536000" });
+    // Public download copy: full size, but without GPS and camera details.
+    const clean = await cleanOriginal(bytes);
+    const opath = `gallery/originals/clean-${pid}.${clean.ext}`;
+    const up2 = await media.upload(opath, clean.bytes, { contentType: clean.contentType, cacheControl: "31536000" });
     if (!up2.error) originalUrl = media.getPublicUrl(opath).data.publicUrl;
   }
 
@@ -415,6 +472,7 @@ async function publishSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, 
   });
   if (ins.error) throw ins.error;
   await removeSubmission(sb, sub);
+  return true;
 }
 
 async function removeSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, sub: { id: string; path: string; original_path: string | null }) {
@@ -425,9 +483,47 @@ async function removeSubmission(sb: Awaited<ReturnType<typeof requireEditor>>, s
 export async function approveSubmissions(form: FormData) {
   const sb = await requireEditor();
   const ids = form.getAll("id").map(String);
+  const forced = new Set(form.getAll("force").map(String));
   // Four at a time keeps a big "approve all" well inside the time limit.
   for (let i = 0; i < ids.length; i += 4) {
-    await Promise.all(ids.slice(i, i + 4).map((id) => publishSubmission(sb, id).catch((e) => console.error("[approve]", id, e))));
+    await Promise.all(
+      ids.slice(i, i + 4).map((id) => publishSubmission(sb, id, forced.has(id)).catch((e) => console.error("[approve]", id, e))),
+    );
+  }
+  updateTag(SITE_TAG);
+}
+
+/** Removes files visitors uploaded but never sent for review (older than 3 hours). */
+export async function clearAbandonedUploads() {
+  const sb = await requireEditor();
+  const { data } = await sb.rpc("site_abandoned_uploads");
+  const names = ((data ?? []) as { name: string }[]).map((r) => r.name);
+  for (let i = 0; i < names.length; i += 100) await sb.storage.from("site-submissions").remove(names.slice(i, i + 100));
+  refresh();
+}
+
+/** One-off: re-saves gallery originals published before metadata stripping,
+ *  so their downloads no longer carry GPS or camera details. */
+export async function cleanExistingOriginals() {
+  const sb = await requireEditor();
+  const media = sb.storage.from("site-media");
+  const { data } = await sb.from("site_photos").select("id, original_url").not("original_url", "is", null);
+  for (const p of (data ?? []) as { id: string; original_url: string }[]) {
+    const path = mediaPath(p.original_url);
+    if (!path || path.split("/").pop()!.startsWith("clean-")) continue;
+    try {
+      const res = await fetch(p.original_url);
+      if (!res.ok) continue;
+      const clean = await cleanOriginal(await res.arrayBuffer());
+      const cleanPath = `gallery/originals/clean-${crypto.randomUUID()}.${clean.ext}`;
+      const up = await media.upload(cleanPath, clean.bytes, { contentType: clean.contentType, cacheControl: "31536000" });
+      if (up.error) continue;
+      const { error } = await sb.from("site_photos").update({ original_url: media.getPublicUrl(cleanPath).data.publicUrl }).eq("id", p.id);
+      if (error) await media.remove([cleanPath]);
+      else await media.remove([path]);
+    } catch (e) {
+      console.error("[clean originals]", p.id, e);
+    }
   }
   updateTag(SITE_TAG);
 }

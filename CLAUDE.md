@@ -90,13 +90,13 @@ reads can fail with "Resource deadlock avoided" until the file is downloaded, an
 
 **Website tables:** `site_settings` (one row `default`, JSON: tagline, email, address, schedule, links, customLinks,
 monthlyPass, meetup defaults), `site_moves`, `site_move_prereqs`, `site_faqs`, `site_instructors`, `site_photos`,
-`site_photo_submissions`, `site_event_notes` (topic/level/description/Meetup link/hidden per door event),
+`site_photo_submissions`, `site_upload_batches`, `site_auth_failures`, `site_event_notes` (topic/level/description/Meetup link/hidden per door event),
 `site_planned_events`, `site_closures` (skipped Tuesdays), `site_subscribers`.
 
 **Website functions:** `site_is_editor()` (wraps the door app's `staff_can('editWebsite')`; used by public read
 policies, so it must stay executable by `anon`), `site_public_events`, `site_public_pricing`, `site_public_waiver`,
-`site_subscribe`, `site_submit_photos` (public); `site_admin_events`, `site_admin_events_post`, `site_admin_waiver`,
-`site_event_templates`, `site_publish_waiver` (editors); `site_release_due_events`, `site_auto_live_tonight` (cron);
+`site_subscribe`, `site_open_upload_batch`, `site_submit_photos`, `site_auth_allowed`/`site_auth_failed` (public; `site_can_upload` backs the upload storage policy); `site_admin_events`, `site_admin_events_post`, `site_admin_waiver`,
+`site_event_templates`, `site_publish_waiver`, `site_abandoned_uploads` (editors); `site_release_due_events`, `site_auto_live_tonight` (cron);
 `site_today()` (Detroit date).
 
 **Storage:** `site-media` (public, 15 MB/file, editor uploads) and `site-submissions` (private, visitor uploads
@@ -137,6 +137,10 @@ The Supabase security advisor's warnings about public `site_*` functions are exp
   Visitors upload via "Send us your photos" (no count limit, sent in groups of 25, three at a time); files over
   15 MB are re-encoded as JPEG in the browser (capped near 16 MP for iOS canvas limits). Everything waits in the
   review queue (max 1,000 pending) until approved in admin. Approval makes the WebP **on the server** with sharp.
+  Each group of 25 is opened first with `site_open_upload_batch` (12 groups per visitor per hour, 80 overall, submissions
+  bucket capped near 450 MB); storage refuses files outside an open group. Approval checks the visitor's preview matches
+  the original (`sameImage`) and flags mismatches; download copies are re-saved without EXIF/GPS (`cleanOriginal`,
+  files named `clean-*`). Admin > Photos can clear abandoned uploads.
 - **Safari uploads:** never pass a `Blob`/`File` to `storage.upload()`; supabase-js wraps it in a blank-named form
   field that Safari drops ("No content provided"). Pass `await blob.arrayBuffer()` with `contentType`.
 - **Safari can't encode WebP** in canvas (it silently returns PNG). Make WebP on the server only.
