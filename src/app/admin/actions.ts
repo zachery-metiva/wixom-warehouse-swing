@@ -4,12 +4,16 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
 import { refreshAdmin, siteChanged } from "@/lib/admin-api";
+import { getSettings, getUpcoming, venue } from "@/lib/data";
+import { renderNewsletter } from "@/lib/newsletter";
 import { DEFAULT_MEETUP } from "@/lib/meetup-defaults";
 import { todayIso } from "@/lib/dates";
 import { cleanOriginal, sameImage, toGalleryWebp } from "@/lib/webp";
 import { serverClient } from "@/lib/supabase/server";
 import { publicClient } from "@/lib/supabase/public";
 import { SUPABASE_URL } from "@/lib/supabase/env";
+
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://warehouseswing.com").replace(/\/$/, "");
 import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
 
 export type FormState = { ok: boolean; message: string; id?: string } | null;
@@ -602,7 +606,10 @@ export async function setSubscriberStatus(form: FormData) {
   const sb = await requireEditor();
   const status = str(form, "status");
   if (!["active", "unsubscribed", "bounced"].includes(status)) return;
-  await sb.from("site_subscribers").update({ status }).eq("id", str(form, "id"));
+  await sb
+    .from("site_subscribers")
+    .update({ status, unsubscribed_at: status === "unsubscribed" ? new Date().toISOString() : null })
+    .eq("id", str(form, "id"));
   refreshAdmin();
 }
 
@@ -627,4 +634,104 @@ export async function setSpotifyHideQueue(form: FormData) {
   const sb = await requireEditor();
   await sb.rpc("app_spotify_set_hide_queue", { p_hide: form.get("hide") === "1" });
   refreshAdmin();
+}
+
+/* ---------- newsletter ---------- */
+
+const NEWSLETTER_BODY = `Hi everyone,
+
+Here's what's happening at the Warehouse this week.
+
+# This Tuesday
+
+Write a line or two about the lesson, a guest DJ, a theme night or anything else worth knowing.
+
+See you on the floor!`;
+
+export async function createNewsletter() {
+  const sb = await requireEditor();
+  const { data, error } = await sb
+    .from("site_newsletters")
+    .insert({ subject: "This week at Warehouse Swing", body: NEWSLETTER_BODY, created_by: sb.userEmail })
+    .select("id")
+    .single();
+  if (error || !data) redirect("/admin/newsletter?error=create");
+  redirect(`/admin/newsletter/${data.id}`);
+}
+
+export async function deleteNewsletter(form: FormData) {
+  const sb = await requireEditor();
+  await sb.from("site_newsletters").delete().eq("id", str(form, "id")).eq("status", "draft");
+  redirect("/admin/newsletter");
+}
+
+/** Save, send a test to yourself, or send to every active subscriber
+ *  (the submit button's `intent`). Sending saves and renders first. */
+export async function newsletterAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const sb = await requireEditor();
+  const id = str(form, "id", 64);
+  const intent = str(form, "intent", 10) || "save";
+  const { data: row } = await sb.from("site_newsletters").select("status").eq("id", id).maybeSingle();
+  if (!row) return { ok: false, message: "This newsletter no longer exists." };
+
+  if (row.status === "draft") {
+    const draft = {
+      subject: str(form, "subject", 200),
+      preview: str(form, "preview", 200),
+      body: str(form, "body", 50000),
+      includeEvents: bool(form, "include_events"),
+    };
+    if (intent !== "save" && (!draft.subject || !draft.body)) return { ok: false, message: "Add a subject and some text first." };
+    const { html, text } = renderNewsletter(draft, await newsletterContext());
+    const { error } = await sb
+      .from("site_newsletters")
+      .update({ subject: draft.subject, preview: draft.preview, body: draft.body, include_events: draft.includeEvents, html, text_body: text })
+      .eq("id", id)
+      .eq("status", "draft");
+    if (error) return fail(error, "Could not save.");
+    if (intent === "save") {
+      refreshAdmin();
+      return { ok: true, message: "Draft saved." };
+    }
+  } else if (row.status === "sent") {
+    return { ok: false, message: "This newsletter was already sent." };
+  } else if (intent !== "send") {
+    return { ok: false, message: "This newsletter is being sent and can't be changed." };
+  }
+
+  if (intent === "test") {
+    const res = await invokeNewsletter(sb, { action: "test", id });
+    return res.error ? { ok: false, message: res.error } : { ok: true, message: `Test sent to ${res.to}. Check your inbox (and spam folder).` };
+  }
+
+  // Real send: the function works for up to ~2 minutes per call; keep calling while it has more.
+  const started = Date.now();
+  let res: NewsletterResult = {};
+  do {
+    res = await invokeNewsletter(sb, { action: "send", id });
+  } while (!res.error && res.more && Date.now() - started < 200_000);
+  refreshAdmin();
+  if (res.error) return { ok: false, message: `Sending stopped: ${res.error} Sent so far: ${res.sent ?? 0}. Fix the problem and press Resume.` };
+  if (res.more) return { ok: true, message: `Sent ${res.sent} so far. Press Resume to send the rest.` };
+  return { ok: true, message: `Sent to ${res.sent} subscriber${res.sent === 1 ? "" : "s"}.${res.failed ? ` ${res.failed} failed.` : ""}` };
+}
+
+type NewsletterResult = { error?: string; to?: string; more?: boolean; sent?: number; failed?: number };
+
+async function invokeNewsletter(sb: Awaited<ReturnType<typeof requireEditor>>, body: { action: string; id: string }): Promise<NewsletterResult> {
+  const { data, error } = await sb.functions.invoke("site-newsletter", { body });
+  if (!error) return data as NewsletterResult;
+  // Non-2xx answers carry { error } in the body.
+  const ctx = (error as { context?: unknown }).context;
+  if (ctx instanceof Response) {
+    const parsed = await ctx.json().catch(() => null);
+    if (parsed?.error) return { ...parsed, error: String(parsed.error) };
+  }
+  return { error: error.message || "Could not reach the newsletter sender." };
+}
+
+/** Settings, upcoming nights and links the email template needs. */
+async function newsletterContext() {
+  const [settings, { events }] = await Promise.all([getSettings(), getUpcoming(4)]);
+  return { settings, events, site: SITE_URL, address: venue(settings).full };
 }
