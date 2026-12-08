@@ -1,0 +1,73 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
+import {
+  addClosure,
+  approveSubmissions,
+  deletePlannedEvent,
+  rejectSubmissions,
+  removeClosure,
+  saveEventNotes,
+  savePlannedEvent,
+  setMeetupLink,
+  type FormState,
+} from "@/app/admin/actions";
+import { appAdmin } from "@/lib/admin-api";
+
+/**
+ * The mobile app's admin API (Staff tab, Website). It runs the same admin
+ * actions as warehouseswing.com/admin, with the staff member's Supabase token
+ * from the phone instead of the session cookie. requireEditor() checks
+ * site_is_editor() exactly as for the website, and the public site's cache is
+ * refreshed the same way. The app reads admin data straight from Supabase
+ * (the database rules allow editors); only writes come through here, so photo
+ * processing and cache refreshes stay in one place.
+ *
+ * POST { action, fields } -> { ok, message, id? }
+ * fields: { name: value | value[] }, the same names as the admin forms.
+ */
+type Handler = (form: FormData) => Promise<FormState | void>;
+
+const ACTIONS: Record<string, Handler> = {
+  saveEventNotes: (f) => saveEventNotes(null, f),
+  addClosure: (f) => addClosure(null, f),
+  removeClosure,
+  savePlannedEvent: (f) => savePlannedEvent(null, f),
+  deletePlannedEvent,
+  setMeetupLink: (f) => setMeetupLink(null, f),
+  approveSubmissions,
+  rejectSubmissions,
+};
+
+export async function POST(request: NextRequest) {
+  const auth = request.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return NextResponse.json({ ok: false, message: "Sign in again." }, { status: 401 });
+
+  const body = (await request.json().catch(() => null)) as { action?: string; fields?: Record<string, unknown> } | null;
+  const run = body?.action ? ACTIONS[body.action] : undefined;
+  if (!run) return NextResponse.json({ ok: false, message: "Unknown action." }, { status: 400 });
+
+  const form = new FormData();
+  for (const [k, v] of Object.entries(body?.fields ?? {})) {
+    for (const item of Array.isArray(v) ? v : [v]) {
+      if (item === null || item === undefined || item === false) continue;
+      form.append(k, item === true ? "on" : String(item));
+    }
+  }
+
+  try {
+    const result = await appAdmin.run({ token }, () => run(form));
+    return NextResponse.json(result ?? { ok: true, message: "Saved." });
+  } catch (e) {
+    if (isRedirectError(e)) {
+      // requireEditor() sends signed-out or non-editor visitors to the login page.
+      const to = String((e as { digest?: string }).digest ?? "");
+      if (to.includes("/admin/login")) {
+        return NextResponse.json({ ok: false, message: "Your staff login can't edit the website." }, { status: 403 });
+      }
+      return NextResponse.json({ ok: true, message: "Done." });
+    }
+    console.error("[app admin]", body?.action, e);
+    return NextResponse.json({ ok: false, message: "Could not save. Try again." }, { status: 500 });
+  }
+}

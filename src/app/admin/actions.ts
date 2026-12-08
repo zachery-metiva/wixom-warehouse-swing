@@ -1,10 +1,10 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
-import { SITE_TAG } from "@/lib/data";
+import { updateTag } from "next/cache";
+import { refreshAdmin, siteChanged } from "@/lib/admin-api";
 import { DEFAULT_MEETUP } from "@/lib/meetup-defaults";
 import { todayIso } from "@/lib/dates";
 import { cleanOriginal, sameImage, toGalleryWebp } from "@/lib/webp";
@@ -16,7 +16,7 @@ import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
 export type FormState = { ok: boolean; message: string; id?: string } | null;
 
 const done = (message = "Saved. The live site is updated."): FormState => {
-  updateTag(SITE_TAG);
+  siteChanged();
   return { ok: true, message };
 };
 const fail = (error: { message: string } | null, fallback = "Could not save."): FormState => ({
@@ -113,7 +113,7 @@ export async function addClosure(_prev: FormState, form: FormData): Promise<Form
 export async function removeClosure(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_closures").delete().eq("date", str(form, "date", 10));
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- planned events (website-created nights) ---------- */
@@ -195,7 +195,7 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
     if (error) return fail(error);
     const skipped = dates.length - fresh.length;
     const { data: released } = await sb.rpc("site_release_due_events");
-    updateTag(SITE_TAG);
+    siteChanged();
     return {
       ok: true,
       // A single new night opens its page next, where it can be posted to Meetup and Facebook.
@@ -213,7 +213,7 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
 export async function deletePlannedEvent(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_planned_events").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
   redirect(`/admin/events?msg=${encodeURIComponent("Night deleted.")}`);
 }
 
@@ -267,7 +267,7 @@ export async function saveMove(_prev: FormState, form: FormData): Promise<FormSt
     const ins = await sb.from("site_move_prereqs").insert(prereqs.map((p) => ({ move_id: moveId, prereq_id: p })));
     if (ins.error) return fail(ins.error);
   }
-  updateTag(SITE_TAG);
+  siteChanged();
   if (!id) redirect(`/admin/moves/${moveId}?created=1`);
   return { ok: true, message: "Saved. The live site is updated." };
 }
@@ -275,7 +275,7 @@ export async function saveMove(_prev: FormState, form: FormData): Promise<FormSt
 export async function deleteMove(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_moves").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
   redirect("/admin/moves");
 }
 
@@ -298,7 +298,7 @@ export async function saveFaq(_prev: FormState, form: FormData): Promise<FormSta
 export async function deleteFaq(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_faqs").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- instructors ---------- */
@@ -322,7 +322,7 @@ export async function saveInstructor(_prev: FormState, form: FormData): Promise<
 export async function deleteInstructor(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_instructors").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- photos ---------- */
@@ -399,7 +399,7 @@ export async function deletePhoto(form: FormData) {
   await sb.from("site_photos").delete().eq("id", id);
   const paths = [data?.url, data?.original_url].map(mediaPath).filter((p): p is string => !!p);
   if (paths.length) await sb.storage.from("site-media").remove(paths);
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- Meetup link (from the post-to-Meetup helper) ---------- */
@@ -490,7 +490,7 @@ export async function approveSubmissions(form: FormData) {
       ids.slice(i, i + 4).map((id) => publishSubmission(sb, id, forced.has(id)).catch((e) => console.error("[approve]", id, e))),
     );
   }
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /** Removes files visitors uploaded but never sent for review (older than 3 hours). */
@@ -499,7 +499,7 @@ export async function clearAbandonedUploads() {
   const { data } = await sb.rpc("site_abandoned_uploads");
   const names = ((data ?? []) as { name: string }[]).map((r) => r.name);
   for (let i = 0; i < names.length; i += 100) await sb.storage.from("site-submissions").remove(names.slice(i, i + 100));
-  refresh();
+  refreshAdmin();
 }
 
 /** One-off: re-saves gallery originals published before metadata stripping,
@@ -525,7 +525,7 @@ export async function cleanExistingOriginals() {
       console.error("[clean originals]", p.id, e);
     }
   }
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 export async function rejectSubmissions(form: FormData) {
@@ -533,7 +533,7 @@ export async function rejectSubmissions(form: FormData) {
   const ids = form.getAll("id").map(String);
   const { data } = await sb.from("site_photo_submissions").select("id, path, original_path").in("id", ids);
   for (const sub of data ?? []) await removeSubmission(sb, sub);
-  refresh(); // re-render the review queue right away
+  refreshAdmin(); // re-render the review queue right away
 }
 
 /* ---------- settings ---------- */
@@ -604,7 +604,7 @@ export async function setSubscriberStatus(form: FormData) {
   const status = str(form, "status");
   if (!["active", "unsubscribed", "bounced"].includes(status)) return;
   await sb.from("site_subscribers").update({ status }).eq("id", str(form, "id"));
-  refresh();
+  refreshAdmin();
 }
 
 /* ---------- music (Now playing in the app) ---------- */
@@ -621,11 +621,11 @@ export async function linkSpotify() {
 export async function unlinkSpotify() {
   const sb = await requireEditor();
   await sb.rpc("app_spotify_unlink");
-  refresh();
+  refreshAdmin();
 }
 
 export async function setSpotifyHideQueue(form: FormData) {
   const sb = await requireEditor();
   await sb.rpc("app_spotify_set_hide_queue", { p_hide: form.get("hide") === "1" });
-  refresh();
+  refreshAdmin();
 }
