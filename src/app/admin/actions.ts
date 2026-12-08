@@ -606,3 +606,26 @@ export async function setSubscriberStatus(form: FormData) {
   await sb.from("site_subscribers").update({ status }).eq("id", str(form, "id"));
   refresh();
 }
+
+/* ---------- music (Now playing in the app) ---------- */
+
+/** Sends the browser to Spotify to link the account whose music the app shows.
+ *  The Supabase Edge Function holds the Spotify secret and checks the editor. */
+export async function linkSpotify() {
+  const sb = await requireEditor();
+  const { data, error } = await sb.functions.invoke("app-spotify-link", { body: { action: "start" } });
+  if (error || !data?.url) redirect("/admin/settings?spotify=unavailable");
+  redirect(data.url as string);
+}
+
+export async function unlinkSpotify() {
+  const sb = await requireEditor();
+  await sb.rpc("app_spotify_unlink");
+  refresh();
+}
+
+export async function setSpotifyHideQueue(form: FormData) {
+  const sb = await requireEditor();
+  await sb.rpc("app_spotify_set_hide_queue", { p_hide: form.get("hide") === "1" });
+  refresh();
+}

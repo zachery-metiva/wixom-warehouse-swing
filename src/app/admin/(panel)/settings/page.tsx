@@ -4,10 +4,12 @@ import { AdminTitle, Area, Check, Field, Panel } from "@/components/admin/fields
 import { requireEditor } from "@/lib/admin";
 import { DEFAULT_SETTINGS } from "@/lib/data";
 import type { SiteSettings } from "@/lib/types";
+import { Suspense } from "react";
+import { MusicPanel } from "./MusicPanel";
 
 export const metadata = { title: "Settings" };
 
-export default async function SettingsAdmin() {
+export default async function SettingsAdmin({ searchParams }: PageProps<"/admin/settings">) {
   const sb = await requireEditor();
   const [{ data }, pricing] = await Promise.all([
     sb.from("site_settings").select("data").eq("id", "default").maybeSingle(),
@@ -109,6 +111,11 @@ export default async function SettingsAdmin() {
           </Panel>
         </div>
       </ActionForm>
+      <div className="mt-3.5">
+        <Suspense fallback={null}>
+          <MusicPanel searchParams={searchParams} />
+        </Suspense>
+      </div>
     </>
   );
 }
