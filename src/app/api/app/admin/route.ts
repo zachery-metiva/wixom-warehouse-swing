@@ -25,6 +25,7 @@ import {
   type FormState,
 } from "@/app/admin/actions";
 import { appAdmin } from "@/lib/admin-api";
+import { meetupPost } from "./post";
 
 /**
  * The mobile app's admin API (Staff tab, Website). It runs the same admin
@@ -73,6 +74,20 @@ export async function POST(request: NextRequest) {
   if (!token) return NextResponse.json({ ok: false, message: "Sign in again." }, { status: 401 });
 
   const body = (await request.json().catch(() => null)) as { action?: string; fields?: Record<string, unknown> } | null;
+  // Read-only: the copy-ready Meetup and Facebook post for a night.
+  if (body?.action === "meetupPost") {
+    const f = body.fields ?? {};
+    try {
+      const post = await appAdmin.run({ token }, () => meetupPost(String(f.kind ?? ""), String(f.id ?? ""), String(f.date ?? "")));
+      return post
+        ? NextResponse.json({ ok: true, message: "", post })
+        : NextResponse.json({ ok: false, message: "That night wasn't found." }, { status: 404 });
+    } catch (e) {
+      if (isRedirectError(e)) return NextResponse.json({ ok: false, message: "Your staff login can't edit the website." }, { status: 403 });
+      throw e;
+    }
+  }
+
   const run = body?.action ? ACTIONS[body.action] : undefined;
   if (!run) return NextResponse.json({ ok: false, message: "Unknown action." }, { status: 400 });
 
