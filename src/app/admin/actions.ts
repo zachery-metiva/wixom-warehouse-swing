@@ -1,10 +1,10 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
-import { SITE_TAG, getSettings, getUpcoming, venue } from "@/lib/data";
+import { refreshAdmin, siteChanged } from "@/lib/admin-api";
+import { getSettings, getUpcoming, venue } from "@/lib/data";
 import { renderNewsletter } from "@/lib/newsletter";
 import { DEFAULT_MEETUP } from "@/lib/meetup-defaults";
 import { todayIso } from "@/lib/dates";
@@ -19,7 +19,7 @@ import { CATEGORIES, DIFFICULTIES, LEVELS } from "@/lib/types";
 export type FormState = { ok: boolean; message: string; id?: string } | null;
 
 const done = (message = "Saved. The live site is updated."): FormState => {
-  updateTag(SITE_TAG);
+  siteChanged();
   return { ok: true, message };
 };
 const fail = (error: { message: string } | null, fallback = "Could not save."): FormState => ({
@@ -116,7 +116,7 @@ export async function addClosure(_prev: FormState, form: FormData): Promise<Form
 export async function removeClosure(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_closures").delete().eq("date", str(form, "date", 10));
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- planned events (website-created nights) ---------- */
@@ -198,7 +198,7 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
     if (error) return fail(error);
     const skipped = dates.length - fresh.length;
     const { data: released } = await sb.rpc("site_release_due_events");
-    updateTag(SITE_TAG);
+    siteChanged();
     return {
       ok: true,
       // A single new night opens its page next, where it can be posted to Meetup and Facebook.
@@ -216,7 +216,7 @@ export async function savePlannedEvent(_prev: FormState, form: FormData): Promis
 export async function deletePlannedEvent(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_planned_events").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
   redirect(`/admin/events?msg=${encodeURIComponent("Night deleted.")}`);
 }
 
@@ -270,7 +270,7 @@ export async function saveMove(_prev: FormState, form: FormData): Promise<FormSt
     const ins = await sb.from("site_move_prereqs").insert(prereqs.map((p) => ({ move_id: moveId, prereq_id: p })));
     if (ins.error) return fail(ins.error);
   }
-  updateTag(SITE_TAG);
+  siteChanged();
   if (!id) redirect(`/admin/moves/${moveId}?created=1`);
   return { ok: true, message: "Saved. The live site is updated." };
 }
@@ -278,7 +278,7 @@ export async function saveMove(_prev: FormState, form: FormData): Promise<FormSt
 export async function deleteMove(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_moves").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
   redirect("/admin/moves");
 }
 
@@ -301,7 +301,7 @@ export async function saveFaq(_prev: FormState, form: FormData): Promise<FormSta
 export async function deleteFaq(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_faqs").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- instructors ---------- */
@@ -325,7 +325,7 @@ export async function saveInstructor(_prev: FormState, form: FormData): Promise<
 export async function deleteInstructor(form: FormData) {
   const sb = await requireEditor();
   await sb.from("site_instructors").delete().eq("id", str(form, "id"));
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- photos ---------- */
@@ -402,7 +402,7 @@ export async function deletePhoto(form: FormData) {
   await sb.from("site_photos").delete().eq("id", id);
   const paths = [data?.url, data?.original_url].map(mediaPath).filter((p): p is string => !!p);
   if (paths.length) await sb.storage.from("site-media").remove(paths);
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /* ---------- Meetup link (from the post-to-Meetup helper) ---------- */
@@ -493,7 +493,7 @@ export async function approveSubmissions(form: FormData) {
       ids.slice(i, i + 4).map((id) => publishSubmission(sb, id, forced.has(id)).catch((e) => console.error("[approve]", id, e))),
     );
   }
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 /** Removes files visitors uploaded but never sent for review (older than 3 hours). */
@@ -502,7 +502,7 @@ export async function clearAbandonedUploads() {
   const { data } = await sb.rpc("site_abandoned_uploads");
   const names = ((data ?? []) as { name: string }[]).map((r) => r.name);
   for (let i = 0; i < names.length; i += 100) await sb.storage.from("site-submissions").remove(names.slice(i, i + 100));
-  refresh();
+  refreshAdmin();
 }
 
 /** One-off: re-saves gallery originals published before metadata stripping,
@@ -528,7 +528,7 @@ export async function cleanExistingOriginals() {
       console.error("[clean originals]", p.id, e);
     }
   }
-  updateTag(SITE_TAG);
+  siteChanged();
 }
 
 export async function rejectSubmissions(form: FormData) {
@@ -536,7 +536,7 @@ export async function rejectSubmissions(form: FormData) {
   const ids = form.getAll("id").map(String);
   const { data } = await sb.from("site_photo_submissions").select("id, path, original_path").in("id", ids);
   for (const sub of data ?? []) await removeSubmission(sb, sub);
-  refresh(); // re-render the review queue right away
+  refreshAdmin(); // re-render the review queue right away
 }
 
 /* ---------- settings ---------- */
@@ -596,7 +596,7 @@ export async function publishWaiver(_prev: FormState, form: FormData): Promise<F
   const bodies = Object.fromEntries(["risk", "release", "media", "conduct", "ack"].map((k) => [k, str(form, k, 6000)]));
   const { data, error } = await sb.rpc("site_publish_waiver", { p_bodies: bodies });
   if (error) return fail(error, "Could not publish.");
-  updateTag("waiver");
+  siteChanged("waiver");
   return { ok: true, message: `Published version ${data}. The door app and the website now use it for new signatures.` };
 }
 
@@ -610,7 +610,30 @@ export async function setSubscriberStatus(form: FormData) {
     .from("site_subscribers")
     .update({ status, unsubscribed_at: status === "unsubscribed" ? new Date().toISOString() : null })
     .eq("id", str(form, "id"));
-  refresh();
+  refreshAdmin();
+}
+
+/* ---------- music (Now playing in the app) ---------- */
+
+/** Sends the browser to Spotify to link the account whose music the app shows.
+ *  The Supabase Edge Function holds the Spotify secret and checks the editor. */
+export async function linkSpotify() {
+  const sb = await requireEditor();
+  const { data, error } = await sb.functions.invoke("app-spotify-link", { body: { action: "start" } });
+  if (error || !data?.url) redirect("/admin/settings?spotify=unavailable");
+  redirect(data.url as string);
+}
+
+export async function unlinkSpotify() {
+  const sb = await requireEditor();
+  await sb.rpc("app_spotify_unlink");
+  refreshAdmin();
+}
+
+export async function setSpotifyHideQueue(form: FormData) {
+  const sb = await requireEditor();
+  await sb.rpc("app_spotify_set_hide_queue", { p_hide: form.get("hide") === "1" });
+  refreshAdmin();
 }
 
 /* ---------- newsletter ---------- */
@@ -667,7 +690,7 @@ export async function newsletterAction(_prev: FormState, form: FormData): Promis
       .eq("status", "draft");
     if (error) return fail(error, "Could not save.");
     if (intent === "save") {
-      refresh();
+      refreshAdmin();
       return { ok: true, message: "Draft saved." };
     }
   } else if (row.status === "sent") {
@@ -687,7 +710,7 @@ export async function newsletterAction(_prev: FormState, form: FormData): Promis
   do {
     res = await invokeNewsletter(sb, { action: "send", id });
   } while (!res.error && res.more && Date.now() - started < 200_000);
-  refresh();
+  refreshAdmin();
   if (res.error) return { ok: false, message: `Sending stopped: ${res.error} Sent so far: ${res.sent ?? 0}. Fix the problem and press Resume.` };
   if (res.more) return { ok: true, message: `Sent ${res.sent} so far. Press Resume to send the rest.` };
   return { ok: true, message: `Sent to ${res.sent} subscriber${res.sent === 1 ? "" : "s"}.${res.failed ? ` ${res.failed} failed.` : ""}` };

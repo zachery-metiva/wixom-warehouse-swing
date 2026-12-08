@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { appAdmin } from "./admin-api";
 import { serverClient } from "./supabase/server";
 
 /** Returns a Supabase client for a signed-in staff member allowed to edit the
@@ -7,7 +8,8 @@ import { serverClient } from "./supabase/server";
  *  and server action. */
 export async function requireEditor() {
   const sb = await serverClient();
-  const { data: auth } = await sb.auth.getUser();
+  const app = appAdmin.getStore();
+  const { data: auth } = app ? await sb.auth.getUser(app.token) : await sb.auth.getUser();
   if (!auth.user) redirect("/admin/login");
   const { data: ok } = await sb.rpc("site_is_editor");
   if (!ok) redirect("/admin/login?error=forbidden");
