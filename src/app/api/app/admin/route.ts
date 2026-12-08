@@ -26,6 +26,8 @@ import {
 } from "@/app/admin/actions";
 import { appAdmin } from "@/lib/admin-api";
 import { meetupPost } from "./post";
+import { requireEditor } from "@/lib/admin";
+import { getSettings } from "@/lib/data";
 
 /**
  * The mobile app's admin API (Staff tab, Website). It runs the same admin
@@ -74,6 +76,16 @@ export async function POST(request: NextRequest) {
   if (!token) return NextResponse.json({ ok: false, message: "Sign in again." }, { status: 401 });
 
   const body = (await request.json().catch(() => null)) as { action?: string; fields?: Record<string, unknown> } | null;
+  // Read-only: Settings with the website's defaults filled in, for the app's Settings form.
+  if (body?.action === "settings") {
+    try {
+      await appAdmin.run({ token }, () => requireEditor());
+    } catch {
+      return NextResponse.json({ ok: false, message: "Your staff login can't edit the website." }, { status: 403 });
+    }
+    return NextResponse.json({ ok: true, message: "", settings: await getSettings() });
+  }
+
   // Read-only: the copy-ready Meetup and Facebook post for a night.
   if (body?.action === "meetupPost") {
     const f = body.fields ?? {};
