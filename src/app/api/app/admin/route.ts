@@ -2,13 +2,26 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import {
   addClosure,
+  addPhoto,
   approveSubmissions,
+  clearAbandonedUploads,
+  deleteFaq,
+  deleteInstructor,
+  deleteMove,
+  deletePhoto,
   deletePlannedEvent,
+  publishWaiver,
   rejectSubmissions,
   removeClosure,
   saveEventNotes,
+  saveFaq,
+  saveInstructor,
+  saveMove,
+  savePhoto,
   savePlannedEvent,
+  saveSettings,
   setMeetupLink,
+  setSubscriberStatus,
   type FormState,
 } from "@/app/admin/actions";
 import { appAdmin } from "@/lib/admin-api";
@@ -25,6 +38,9 @@ import { appAdmin } from "@/lib/admin-api";
  * POST { action, fields } -> { ok, message, id? }
  * fields: { name: value | value[] }, the same names as the admin forms.
  */
+// Approving photos converts each one on the server.
+export const maxDuration = 300;
+
 type Handler = (form: FormData) => Promise<FormState | void>;
 
 const ACTIONS: Record<string, Handler> = {
@@ -36,6 +52,19 @@ const ACTIONS: Record<string, Handler> = {
   setMeetupLink: (f) => setMeetupLink(null, f),
   approveSubmissions,
   rejectSubmissions,
+  clearAbandonedUploads: () => clearAbandonedUploads(),
+  saveMove: (f) => saveMove(null, f),
+  deleteMove,
+  saveFaq: (f) => saveFaq(null, f),
+  deleteFaq,
+  saveInstructor: (f) => saveInstructor(null, f),
+  deleteInstructor,
+  addPhoto: (f) => addPhoto(null, f),
+  savePhoto: (f) => savePhoto(null, f),
+  deletePhoto,
+  saveSettings: (f) => saveSettings(null, f),
+  publishWaiver: (f) => publishWaiver(null, f),
+  setSubscriberStatus,
 };
 
 export async function POST(request: NextRequest) {
@@ -65,7 +94,9 @@ export async function POST(request: NextRequest) {
       if (to.includes("/admin/login")) {
         return NextResponse.json({ ok: false, message: "Your staff login can't edit the website." }, { status: 403 });
       }
-      return NextResponse.json({ ok: true, message: "Done." });
+      // A new move redirects to its own page: hand its id back to the app.
+      const id = to.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+      return NextResponse.json({ ok: true, message: "Saved. The live site is updated.", ...(id ? { id } : {}) });
     }
     console.error("[app admin]", body?.action, e);
     return NextResponse.json({ ok: false, message: "Could not save. Try again." }, { status: 500 });

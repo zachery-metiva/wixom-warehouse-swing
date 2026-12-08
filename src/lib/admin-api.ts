@@ -12,9 +12,9 @@ export const SITE_CACHE_TAG = "site";
 /** After a save: the public site shows the change on its next request.
  *  Server Actions use updateTag; the app's API (a Route Handler) can't, so it
  *  expires the tag immediately with revalidateTag instead. */
-export function siteChanged() {
-  if (appAdmin.getStore()) revalidateTag(SITE_CACHE_TAG, { expire: 0 });
-  else updateTag(SITE_CACHE_TAG);
+export function siteChanged(tag = SITE_CACHE_TAG) {
+  if (appAdmin.getStore()) revalidateTag(tag, { expire: 0 });
+  else updateTag(tag);
 }
 
 /** Re-renders the admin page after an action; nothing to re-render for the app. */

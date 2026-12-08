@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { bool, num, parsePairs, requireEditor, str, url } from "@/lib/admin";
-import { updateTag } from "next/cache";
 import { refreshAdmin, siteChanged } from "@/lib/admin-api";
 import { DEFAULT_MEETUP } from "@/lib/meetup-defaults";
 import { todayIso } from "@/lib/dates";
@@ -593,7 +592,7 @@ export async function publishWaiver(_prev: FormState, form: FormData): Promise<F
   const bodies = Object.fromEntries(["risk", "release", "media", "conduct", "ack"].map((k) => [k, str(form, k, 6000)]));
   const { data, error } = await sb.rpc("site_publish_waiver", { p_bodies: bodies });
   if (error) return fail(error, "Could not publish.");
-  updateTag("waiver");
+  siteChanged("waiver");
   return { ok: true, message: `Published version ${data}. The door app and the website now use it for new signatures.` };
 }
 
