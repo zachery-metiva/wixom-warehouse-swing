@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const run = body?.action ? ACTIONS[body.action] : undefined;
+  const run = body?.action && Object.hasOwn(ACTIONS, body.action) ? ACTIONS[body.action] : undefined;
   if (!run) return NextResponse.json({ ok: false, message: "Unknown action." }, { status: 400 });
 
   const form = new FormData();
